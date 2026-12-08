@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono, Fredoka } from "next/font/google";
 import InlineScript from "@/components/InlineScript";
+import Header from "@/components/Header";
 import "./globals.css";
 
 const jakartaSans = Plus_Jakarta_Sans({
@@ -38,7 +39,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <InlineScript html={themeScript} />
       </head>
-      <body>{children}</body>
+      <body>
+        <Header />
+        {children}
+      </body>
     </html>
   );
 }
