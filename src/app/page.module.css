@@ -127,8 +127,8 @@
   white-space: nowrap;
   text-decoration: none;
   transition:
-    transform 150ms ease,
-    box-shadow 150ms ease;
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Only on devices with a real mouse, so the lift doesn't "stick" after a tap on phones. */
@@ -140,6 +140,8 @@
 }
 
 .createPost:active {
+  /* Snappier press feedback than the hover ease-in. */
+  transition-duration: 100ms;
   transform: translateY(0) scale(0.97);
   box-shadow: 0 1px 4px rgba(157, 78, 221, 0.3);
 }
@@ -161,8 +163,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Keep the glow fading in (it isn't motion), but drop the movement. */
   .createPost {
-    transition: none;
+    transition: box-shadow 250ms ease;
   }
 
   .createPost:hover,
