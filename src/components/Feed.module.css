@@ -1,0 +1,21 @@
+.feed {
+  max-width: 37.5rem;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  overflow: clip;
+  background: var(--background);
+}
+
+/* Hairline dividers between posts (and skeletons), none above the first. */
+.feed > * + * {
+  border-top: 1px solid var(--border);
+}
+
+/* Edge to edge: drop the side borders and rounding, keep the top border. */
+@media (max-width: 599px) {
+  .feed {
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+}

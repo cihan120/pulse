@@ -1,0 +1,41 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 999px;
+  background: var(--avatar-bg);
+  color: var(--avatar-fg);
+}
+
+.title {
+  color: var(--foreground);
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.text {
+  max-width: 22rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.cta {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 599px) {
+  .empty {
+    padding: 4rem 1.5rem;
+  }
+}

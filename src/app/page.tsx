@@ -1,4 +1,28 @@
-export default function Home() {
-  // The header is rendered by the root layout; page content goes here.
-  return <main></main>;
+import { Suspense } from "react";
+import Feed, { FeedSkeleton } from "@/components/Feed";
+import { mockPosts } from "@/lib/mock-posts";
+import styles from "./page.module.css";
+
+type SearchParams = PageProps<"/">["searchParams"];
+
+// Reads searchParams (request data), so it renders per request inside a
+// Suspense boundary; the rest of the page stays in the prerendered shell.
+async function HomeFeed({ searchParams }: { searchParams: SearchParams }) {
+  const { state } = await searchParams;
+
+  // Dev/demo switches: ?state=loading and ?state=empty.
+  if (state === "loading") return <FeedSkeleton />;
+  return <Feed posts={state === "empty" ? [] : mockPosts} />;
+}
+
+export default function Home({ searchParams }: PageProps<"/">) {
+  // The header is rendered by the root layout.
+  return (
+    <main className={styles.main}>
+      <h1 className="visuallyHidden">Home</h1>
+      <Suspense fallback={<FeedSkeleton />}>
+        <HomeFeed searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
 }

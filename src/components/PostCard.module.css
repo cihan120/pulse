@@ -1,0 +1,469 @@
+/* ---------- Card ---------- */
+
+.post {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+  padding: 1rem 1.25rem;
+  transition: background-color 150ms ease;
+}
+
+/* Pointer-only convenience; the article itself is never focusable. */
+@media (hover: hover) and (pointer: fine) {
+  .post:hover {
+    background: var(--surface-hover);
+    cursor: pointer;
+  }
+}
+
+.post:active:not(:has(a:active, button:active)) {
+  background: var(--surface-muted);
+}
+
+.avatarLink {
+  display: flex;
+  border-radius: 999px;
+}
+
+.content {
+  min-width: 0;
+}
+
+/* ---------- Meta row ---------- */
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.name {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 700;
+}
+
+.handle {
+  flex-shrink: 2;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.dot {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.timeLink {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.nameLink,
+.timeLink {
+  border-radius: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nameLink:hover,
+  .timeLink:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Name link sits inside an overflow:hidden heading, so its ring is drawn inset. */
+.nameLink:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: -2px;
+}
+
+.timeLink:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: 2px;
+}
+
+/* More (⋯): 2rem visible circle inside a 2.5rem hit area. */
+.more {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  align-self: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.25rem -0.5rem -0.25rem auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.more::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 999px;
+  transition:
+    background-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.more svg {
+  position: relative;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover {
+    color: var(--foreground);
+  }
+
+  .more:hover::before {
+    background-color: var(--surface-muted);
+  }
+}
+
+.more:active::before,
+.more:active svg {
+  transition-duration: 100ms;
+  transform: scale(0.94);
+}
+
+.more:active::before {
+  background-color: var(--surface-pressed);
+}
+
+.more:focus-visible {
+  outline: none;
+}
+
+.more:focus-visible::before {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+/* ---------- Body ---------- */
+
+.body {
+  margin-top: 0.125rem;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.link {
+  color: var(--accent-text);
+  font-weight: 500;
+  text-decoration: underline 1px
+    color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+.link:focus-visible,
+.showMore:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.showMore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 600 0.9375rem/1.3 var(--font-sans), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.showMore:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  .showMore {
+    min-height: 2.75rem;
+  }
+}
+
+/* ---------- Media ---------- */
+
+.media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.image {
+  object-fit: cover;
+}
+
+.mediaError {
+  padding: 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ---------- Action row ---------- */
+
+.actions {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  margin-left: -0.625rem;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0 0.75rem 0 0.625rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 500 0.8125rem/1 var(--font-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    color 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.iconOnly {
+  justify-content: center;
+  padding: 0;
+}
+
+.icon {
+  flex-shrink: 0;
+  transition:
+    fill 150ms ease,
+    color 150ms ease,
+    stroke-width 150ms ease;
+}
+
+.count {
+  line-height: 1;
+}
+
+.like {
+  --action-color: var(--like);
+}
+
+.comment,
+.save {
+  --action-color: var(--accent-text);
+}
+
+.repost {
+  --action-color: var(--repost);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover:not(:disabled) {
+    color: var(--action-color);
+    background-color: color-mix(in srgb, var(--action-color) 12%, transparent);
+  }
+}
+
+.action:active:not(:disabled) {
+  transition-duration: 100ms;
+  transform: scale(0.94);
+  background-color: color-mix(in srgb, var(--action-color) 16%, transparent);
+}
+
+.action[aria-pressed="true"] {
+  color: var(--action-color);
+}
+
+/* State is never carried by color alone: Like and Save fill in,
+   Repost gets a heavier stroke. */
+.like[aria-pressed="true"] .icon,
+.save[aria-pressed="true"] .icon {
+  fill: currentColor;
+}
+
+.repost[aria-pressed="true"] .icon {
+  stroke-width: 2.5;
+}
+
+.action:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.save {
+  margin-left: auto;
+}
+
+@media (pointer: coarse) {
+  .action {
+    height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* Animations only after a user toggle (data-animate), never on load. */
+.like[data-animate][aria-pressed="true"] .icon {
+  animation: heart-pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.save[data-animate][aria-pressed="true"] .icon {
+  animation: bookmark-drop 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.repost[data-animate][aria-pressed="true"] .icon {
+  animation: repost-spin 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bookmark-drop {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes repost-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(180deg);
+  }
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  .nameLink:focus-visible,
+  .timeLink:focus-visible,
+  .link:focus-visible,
+  .showMore:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .more:focus-visible,
+  .action:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 599px) {
+  .post {
+    padding: 0.875rem 1rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .post {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    column-gap: 0.625rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .actions {
+    justify-content: space-between;
+  }
+
+  .save {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .more::before,
+  .more svg {
+    transition:
+      color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .action:active:not(:disabled),
+  .more:active::before,
+  .more:active svg {
+    transform: none;
+  }
+
+  .like[data-animate][aria-pressed="true"] .icon,
+  .save[data-animate][aria-pressed="true"] .icon,
+  .repost[data-animate][aria-pressed="true"] .icon {
+    animation: none;
+  }
+}

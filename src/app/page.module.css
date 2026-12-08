@@ -1,0 +1,9 @@
+.main {
+  padding: 0.5rem 2rem 4rem;
+}
+
+@media (max-width: 599px) {
+  .main {
+    padding: 0;
+  }
+}

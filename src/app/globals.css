@@ -17,6 +17,11 @@
   --avatar-fg: #7b2cbf;
   --shadow-popover: 0 1px 2px rgba(24, 24, 27, 0.06),
     0 8px 24px rgba(24, 24, 27, 0.12);
+  --accent-text: #7b2cbf;
+  --like: #c92a62;
+  --repost: #237032;
+  --surface-hover: #fafafa;
+  --skeleton: #ececef;
 }
 
 :root[data-theme="dark"] {
@@ -34,6 +39,11 @@
   --avatar-bg: #2a1a3a;
   --avatar-fg: #d8b4fe;
   --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.6);
+  --accent-text: #c77dff;
+  --like: #f06595;
+  --repost: #51cf66;
+  --surface-hover: #111113;
+  --skeleton: #1f1f23;
 }
 
 /* No-JS fallback: follow the OS until a theme attribute exists. */
@@ -54,6 +64,11 @@
     --avatar-fg: #d8b4fe;
     --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.5),
       0 12px 32px rgba(0, 0, 0, 0.6);
+    --accent-text: #c77dff;
+    --like: #f06595;
+    --repost: #51cf66;
+    --surface-hover: #111113;
+    --skeleton: #1f1f23;
   }
 }
 

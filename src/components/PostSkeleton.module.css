@@ -1,0 +1,108 @@
+/* Mirrors PostCard's grid and padding so nothing shifts when posts arrive. */
+.skeleton {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+  padding: 1rem 1.25rem;
+}
+
+.avatar,
+.bar {
+  background: var(--skeleton);
+  animation: pulse 1.6s ease-in-out infinite alternate;
+}
+
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+}
+
+.bar {
+  height: 0.75rem;
+  border-radius: 999px;
+}
+
+.meta {
+  display: flex;
+  gap: 0.5rem;
+  /* Centre the bars on the 1.3 line-height of the real meta row. */
+  padding-top: 0.25rem;
+}
+
+.name {
+  width: 7rem;
+}
+
+.handle {
+  width: 4.5rem;
+}
+
+.body {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.body .bar:nth-child(1) {
+  width: 100%;
+}
+
+.body .bar:nth-child(2) {
+  width: 92%;
+}
+
+.body .bar:nth-child(3) {
+  width: 58%;
+}
+
+.actions {
+  display: flex;
+  gap: 2rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.875rem;
+}
+
+.action {
+  width: 2.5rem;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 599px) {
+  .skeleton {
+    padding: 0.875rem 1rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .skeleton {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    column-gap: 0.625rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .actions {
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar,
+  .bar {
+    animation: none;
+  }
+}
