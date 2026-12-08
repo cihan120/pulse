@@ -1,5 +1,5 @@
 import { PenLine } from "lucide-react";
-import CreateButton from "@/components/CreateButton";
+import CreateButton from "@/components/ui/CreateButton";
 import styles from "./EmptyFeed.module.css";
 
 export default function EmptyFeed() {

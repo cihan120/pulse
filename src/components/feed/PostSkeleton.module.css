@@ -1,10 +1,11 @@
-/* Mirrors PostCard's grid and padding so nothing shifts when posts arrive. */
+/* Same grid and padding as PostCard (shared --post-* tokens in globals.css)
+   so nothing shifts when posts arrive. */
 .skeleton {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  column-gap: 0.75rem;
+  grid-template-columns: var(--post-avatar-size) minmax(0, 1fr);
+  column-gap: var(--post-column-gap);
   align-items: start;
-  padding: 1rem 1.25rem;
+  padding: var(--post-padding);
 }
 
 .avatar,
@@ -14,8 +15,8 @@
 }
 
 .avatar {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--post-avatar-size);
+  height: var(--post-avatar-size);
   border-radius: 999px;
 }
 
@@ -77,24 +78,7 @@
   }
 }
 
-@media (max-width: 599px) {
-  .skeleton {
-    padding: 0.875rem 1rem;
-  }
-}
-
 @media (max-width: 479px) {
-  .skeleton {
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    column-gap: 0.625rem;
-    padding: 0.75rem 1rem;
-  }
-
-  .avatar {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-
   .actions {
     justify-content: space-between;
   }

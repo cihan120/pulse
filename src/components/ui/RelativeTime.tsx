@@ -1,10 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+import { DAY, HOUR, MINUTE } from "@/lib/time";
 
 /* ---------- Shared minute clock ----------
    One interval for every RelativeTime on the page. The server snapshot is
@@ -61,7 +58,7 @@ const fullDateTime = new Intl.DateTimeFormat("en", {
 });
 
 /** "now", "5m", "3h", "2d", "Mar 4" (same year) or "Mar 4, 2025". */
-export function formatRelative(date: Date, now: number) {
+function formatRelative(date: Date, now: number) {
   const age = now - date.getTime();
   if (age < MINUTE) return "now";
   if (age < HOUR) return `${Math.floor(age / MINUTE)}m`;
@@ -76,14 +73,9 @@ type RelativeTimeProps = {
   /** ISO 8601 timestamp. */
   dateTime: string;
   id?: string;
-  className?: string;
 };
 
-export default function RelativeTime({
-  dateTime,
-  id,
-  className,
-}: RelativeTimeProps) {
+export default function RelativeTime({ dateTime, id }: RelativeTimeProps) {
   const now = useSyncExternalStore(subscribe, readClock, getServerSnapshot);
   const date = new Date(dateTime);
   // Server render and hydration (now === null) use the render-time clock and
@@ -96,7 +88,6 @@ export default function RelativeTime({
     <time
       key={now === null ? "server" : "client"}
       id={id}
-      className={className}
       dateTime={dateTime}
       title={fullDateTime.format(date)}
       suppressHydrationWarning

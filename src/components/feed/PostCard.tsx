@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -18,9 +12,10 @@ import {
   Repeat2,
   type LucideIcon,
 } from "lucide-react";
-import Avatar from "@/components/Avatar";
-import RelativeTime from "@/components/RelativeTime";
-import type { Post } from "@/lib/mock-posts";
+import Avatar from "@/components/ui/Avatar";
+import RelativeTime from "@/components/ui/RelativeTime";
+import { renderPostBody } from "@/lib/post-body";
+import type { Post } from "@/lib/posts";
 import styles from "./PostCard.module.css";
 
 /* ---------- Helpers ---------- */
@@ -34,80 +29,6 @@ const compactNumber = new Intl.NumberFormat("en", {
 function actionLabel(action: string, count: number, noun: string) {
   if (count <= 0) return action;
   return `${action}, ${count.toLocaleString("en")} ${noun}${count === 1 ? "" : "s"}`;
-}
-
-// Mentions/hashtags must not start mid-word (emails, "issue#12"), and a
-// mention longer than 30 chars isn't a mention at all. One capture group, so
-// split() still interleaves text and tokens.
-const TOKEN_PATTERN =
-  /((?<![\w@])@\w{1,30}(?!\w)|(?<![\w&])#\w+|https?:\/\/\S+)/;
-const TRAILING_PUNCTUATION = ".,!?;:)]}'\"";
-const URL_DISPLAY_LENGTH = 30;
-
-/** Splits sentence punctuation off a URL, keeping balanced ")" as in
- *  https://en.wikipedia.org/wiki/Foo_(bar). */
-function splitTrailing(part: string): [url: string, trailing: string] {
-  let end = part.length;
-  while (end > 0 && TRAILING_PUNCTUATION.includes(part[end - 1])) {
-    if (part[end - 1] === ")") {
-      const head = part.slice(0, end);
-      const opens = head.split("(").length - 1;
-      const closes = head.split(")").length - 1;
-      if (opens >= closes) break;
-    }
-    end--;
-  }
-  return [part.slice(0, end), part.slice(end)];
-}
-
-/** Turns @mentions, #hashtags and URLs in plain text into links. */
-function renderBody(body: string): ReactNode[] {
-  // With a capture group, odd indexes are the matched tokens.
-  return body.split(TOKEN_PATTERN).flatMap((part, index): ReactNode[] => {
-    if (index % 2 === 0) return part ? [part] : [];
-
-    if (part.startsWith("@")) {
-      const handle = part.slice(1);
-      return [
-        <Link key={index} href={`/u/${handle}`} className={styles.link}>
-          {part}
-        </Link>,
-      ];
-    }
-
-    if (part.startsWith("#")) {
-      return [
-        <Link
-          key={index}
-          href={`/search?q=${encodeURIComponent(part)}`}
-          className={styles.link}
-        >
-          {part}
-        </Link>,
-      ];
-    }
-
-    // URL: keep sentence punctuation after it as plain text.
-    const [url, trailing] = splitTrailing(part);
-    const display = url.replace(/^https?:\/\//, "");
-    // Nothing after the scheme (e.g. "https://..."): not a real link.
-    if (!display) return [part];
-    return [
-      <a
-        key={index}
-        href={url}
-        className={styles.link}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={url}
-      >
-        {display.length > URL_DISPLAY_LENGTH
-          ? `${display.slice(0, URL_DISPLAY_LENGTH)}…`
-          : display}
-      </a>,
-      trailing,
-    ].filter(Boolean);
-  });
 }
 
 /* ---------- Actions ---------- */
@@ -315,7 +236,7 @@ export default function PostCard({ post, eagerImage = false }: PostCardProps) {
           id={bodyId}
           className={`${styles.body} ${expanded ? "" : styles.clamped}`}
         >
-          {renderBody(post.body)}
+          {renderPostBody(post.body, styles.link)}
         </p>
 
         {(overflows || expanded) && (

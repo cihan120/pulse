@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pulse
 
-## Getting Started
+Pulse is a social posting app: share short posts and follow what other people are sharing. It's at an early stage. The home feed, post cards, header, theme switching and user menu are built; posts come from mock data (`src/lib/mock-posts.ts`) until there's a backend.
 
-First, run the development server:
+Built with Next.js (App Router, Cache Components, React Compiler), React, TypeScript and CSS Modules. Icons are from `lucide-react`.
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script              | What it does                            |
+| ------------------- | --------------------------------------- |
+| `npm run dev`       | Start the development server            |
+| `npm run build`     | Build for production                    |
+| `npm run start`     | Serve the production build              |
+| `npm run lint`      | Run ESLint                              |
+| `npm run typecheck` | Type-check the project (`tsc --noEmit`) |
 
-## Learn More
+## Demo states
 
-To learn more about Next.js, take a look at the following resources:
+The home page has two query-string switches for checking the feed's other states:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `/?state=loading` shows the loading skeleton
+- `/?state=empty` shows the empty feed
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project layout
 
-## Deploy on Vercel
+```
+src/
+  app/                 Routes, root layout, global styles (design tokens) and the app icon
+  components/
+    header/            Site header: Header, Logo, ThemeToggle, UserMenu
+    feed/              Home feed: Feed, FeedSkeleton, PostCard, PostSkeleton, EmptyFeed
+    ui/                Shared building blocks: Avatar, CreateButton, RelativeTime, InlineScript
+  lib/
+    posts.ts           Post type and feed data access (getFeedPosts)
+    mock-posts.ts      Mock post data
+    post-body.tsx      Turns @mentions, #hashtags and URLs in post text into links
+    theme.ts           Theme storage key and the pre-paint theme script
+    time.ts            Shared time constants
+public/
+  mock/                Images used by the mock posts
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Components live next to their CSS Module (`PostCard.tsx` + `PostCard.module.css`) and are imported through the `@/` alias, e.g. `@/components/feed/PostCard`.

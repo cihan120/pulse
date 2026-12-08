@@ -11,11 +11,11 @@
   color: var(--text-muted);
   cursor: pointer;
   transition:
-    background-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color var(--duration) var(--ease-out),
+    border-color var(--duration) var(--ease-out),
+    color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -27,7 +27,7 @@
 }
 
 .toggle:active {
-  transition-duration: 100ms;
+  transition-duration: var(--duration-press);
   background-color: var(--surface-pressed);
   transform: scale(0.94);
 }
@@ -50,16 +50,16 @@
 .icon {
   grid-area: 1 / 1;
   transition:
-    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform var(--duration) var(--ease-out),
+    opacity var(--duration-medium) var(--ease-out);
 }
 
 /* The global data-theme-switching rule kills every transition while the
    theme flips; exempt the icons so the sun/moon swap still animates. */
 :global(:root[data-theme-switching]) .icon {
   transition:
-    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transform var(--duration) var(--ease-out),
+    opacity var(--duration-medium) var(--ease-out) !important;
 }
 
 /* Light theme (and the no-JS default) -> Moon is the target. */

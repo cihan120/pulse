@@ -1,18 +1,5 @@
-export type Post = {
-  id: string;
-  author: { name: string; handle: string }; // handle without "@"
-  createdAt: string; // ISO 8601
-  body: string;
-  image?: { src: string; alt: string; width: number; height: number };
-  counts: { likes: number; comments: number; reposts: number };
-  liked: boolean;
-  reposted: boolean;
-  saved: boolean;
-};
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+import type { Post } from "@/lib/posts";
+import { DAY, HOUR, MINUTE } from "@/lib/time";
 
 // Mock data only: ages are relative to when this module is first loaded on
 // the server, so they drift for as long as the server process runs. Only the

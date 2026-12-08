@@ -2,12 +2,8 @@
 
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import { THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
 import styles from "./ThemeToggle.module.css";
-
-type Theme = "light" | "dark";
-
-// Keep in sync with the inline theme script in src/app/layout.tsx.
-const THEME_STORAGE_KEY = "pulse-theme";
 
 function readStoredTheme(): Theme | null {
   try {

@@ -11,17 +11,18 @@
   letter-spacing: 0.02em;
 }
 
-.md,
-.post {
+.md {
   width: 2.5rem;
   height: 2.5rem;
-  font-size: 0.9375rem;
 }
 
-/* Post avatars shrink slightly on very narrow screens. */
-@media (max-width: 479px) {
-  .post {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
+/* Matches the post grid column (2.5rem, 2.25rem under 480px; see globals.css). */
+.post {
+  width: var(--post-avatar-size);
+  height: var(--post-avatar-size);
+}
+
+.md,
+.post {
+  font-size: 0.9375rem;
 }

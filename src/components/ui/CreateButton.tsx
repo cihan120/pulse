@@ -4,7 +4,6 @@ import styles from "./CreateButton.module.css";
 
 type CreateButtonProps = {
   label?: string;
-  href?: string;
   /** Collapse to an icon-only circle under 600px (label stays for screen readers). */
   compact?: boolean;
   className?: string;
@@ -13,7 +12,6 @@ type CreateButtonProps = {
 /** The gradient primary action that links to the post composer. */
 export default function CreateButton({
   label = "Create",
-  href = "/create",
   compact = false,
   className,
 }: CreateButtonProps) {
@@ -22,10 +20,12 @@ export default function CreateButton({
       className={[styles.button, compact && styles.compact, className]
         .filter(Boolean)
         .join(" ")}
-      href={href}
+      href="/create"
     >
       <Plus size={18} aria-hidden="true" />
-      <span className={styles.label}>{label}</span>
+      <span className={compact ? "visuallyHiddenBelowSm" : undefined}>
+        {label}
+      </span>
     </Link>
   );
 }

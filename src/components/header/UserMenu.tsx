@@ -18,11 +18,11 @@ import {
   User,
   type LucideIcon,
 } from "lucide-react";
-import Avatar from "@/components/Avatar";
+import Avatar from "@/components/ui/Avatar";
 import styles from "./UserMenu.module.css";
 
 // Placeholder until auth exists.
-const currentUser = { name: "Pulse User", handle: "@pulseuser" };
+const currentUser = { name: "Pulse User", handle: "pulseuser" };
 
 const links: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/profile", label: "Profile", icon: User },
@@ -139,7 +139,7 @@ export default function UserMenu() {
             <p className={styles.name} title={currentUser.name}>
               {currentUser.name}
             </p>
-            <p className={styles.handle}>{currentUser.handle}</p>
+            <p className={styles.handle}>@{currentUser.handle}</p>
           </div>
         </div>
 

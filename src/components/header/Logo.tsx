@@ -2,20 +2,16 @@ import { useId } from "react";
 import styles from "./Logo.module.css";
 
 type LogoProps = {
-  size?: number; // width/height of the icon in px
-  withWordmark?: boolean; // show the "Pulse" text or not
-  className?: string;
+  /** Width and height of the mark, in px. */
+  size?: number;
 };
 
-export default function Logo({
-  size = 32,
-  withWordmark = true,
-  className,
-}: LogoProps) {
+/** The Pulse mark plus the "Pulse" wordmark (mark only under 480px). */
+export default function Logo({ size = 32 }: LogoProps) {
   const gradientId = `pulse-grad-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
-    <span className={[styles.logo, className].filter(Boolean).join(" ")}>
+    <span className={styles.logo}>
       <svg
         className={styles.mark}
         width={size}
@@ -23,11 +19,12 @@ export default function Logo({
         viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        {...(withWordmark
-          ? { "aria-hidden": true, focusable: false }
-          : { role: "img", "aria-label": "Pulse" })}
+        aria-hidden="true"
+        focusable="false"
       >
         <defs>
+          {/* Stop colors come from the brand tokens (see Logo.module.css);
+              src/app/icon.svg hard-codes the same two colors. */}
           <linearGradient
             id={gradientId}
             x1="2"
@@ -36,8 +33,8 @@ export default function Logo({
             y2="30"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0" stopColor="#9d4edd" />
-            <stop offset="1" stopColor="#ff4d8d" />
+            <stop offset="0" className={styles.stopFrom} />
+            <stop offset="1" className={styles.stopTo} />
           </linearGradient>
         </defs>
 
@@ -62,7 +59,9 @@ export default function Logo({
         <circle cx="25" cy="14" r="2.1" fill="#ffffff" />
       </svg>
 
-      {withWordmark && <span className={styles.wordmark}>Pulse</span>}
+      {/* Visually hidden (not removed) on very narrow screens: the SVG is
+          aria-hidden, so the wordmark is the link's accessible name. */}
+      <span className={`${styles.wordmark} visuallyHiddenBelowXs`}>Pulse</span>
     </span>
   );
 }

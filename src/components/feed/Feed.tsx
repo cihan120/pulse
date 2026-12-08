@@ -1,7 +1,6 @@
-import EmptyFeed from "@/components/EmptyFeed";
-import PostCard from "@/components/PostCard";
-import PostSkeleton from "@/components/PostSkeleton";
-import type { Post } from "@/lib/mock-posts";
+import EmptyFeed from "@/components/feed/EmptyFeed";
+import PostCard from "@/components/feed/PostCard";
+import type { Post } from "@/lib/posts";
 import styles from "./Feed.module.css";
 
 export default function Feed({ posts }: { posts: Post[] }) {
@@ -20,19 +19,6 @@ export default function Feed({ posts }: { posts: Post[] }) {
           />
         ))
       )}
-    </section>
-  );
-}
-
-export function FeedSkeleton() {
-  return (
-    <section className={styles.feed} aria-label="Posts" aria-busy="true">
-      <PostSkeleton />
-      <PostSkeleton />
-      <PostSkeleton />
-      <p role="status" className="visuallyHidden">
-        Loading posts…
-      </p>
     </section>
   );
 }

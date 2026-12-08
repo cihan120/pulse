@@ -2,11 +2,11 @@
 
 .post {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  column-gap: 0.75rem;
+  grid-template-columns: var(--post-avatar-size) minmax(0, 1fr);
+  column-gap: var(--post-column-gap);
   align-items: start;
-  padding: 1rem 1.25rem;
-  transition: background-color 150ms ease;
+  padding: var(--post-padding);
+  transition: background-color var(--duration-fast) ease;
 }
 
 /* Pointer-only convenience; the article itself is never focusable. */
@@ -113,7 +113,7 @@
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: color 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color var(--duration) var(--ease-out);
 }
 
 .more::before {
@@ -122,14 +122,14 @@
   inset: 0.25rem;
   border-radius: 999px;
   transition:
-    background-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
 }
 
 .more svg {
   position: relative;
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--duration) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -144,7 +144,7 @@
 
 .more:active::before,
 .more:active svg {
-  transition-duration: 100ms;
+  transition-duration: var(--duration-press);
   transform: scale(0.94);
 }
 
@@ -271,9 +271,9 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition:
-    color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    color var(--duration) var(--ease-out),
+    background-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
 }
 
 .iconOnly {
@@ -284,9 +284,9 @@
 .icon {
   flex-shrink: 0;
   transition:
-    fill 150ms ease,
-    color 150ms ease,
-    stroke-width 150ms ease;
+    fill var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    stroke-width var(--duration-fast) ease;
 }
 
 .count {
@@ -307,14 +307,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .action:hover:not(:disabled) {
+  .action:hover {
     color: var(--action-color);
     background-color: color-mix(in srgb, var(--action-color) 12%, transparent);
   }
 }
 
-.action:active:not(:disabled) {
-  transition-duration: 100ms;
+.action:active {
+  transition-duration: var(--duration-press);
   transform: scale(0.94);
   background-color: color-mix(in srgb, var(--action-color) 16%, transparent);
 }
@@ -341,11 +341,6 @@
     0 0 0 4px var(--brand-purple);
 }
 
-.action:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .save {
   margin-left: auto;
 }
@@ -363,11 +358,11 @@
 }
 
 .save[data-animate][aria-pressed="true"] .icon {
-  animation: bookmark-drop 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: bookmark-drop var(--duration) var(--ease-out);
 }
 
 .repost[data-animate][aria-pressed="true"] .icon {
-  animation: repost-spin 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: repost-spin 300ms var(--ease-out);
 }
 
 @keyframes heart-pop {
@@ -422,19 +417,7 @@
 
 /* ---------- Small screens ---------- */
 
-@media (max-width: 599px) {
-  .post {
-    padding: 0.875rem 1rem;
-  }
-}
-
 @media (max-width: 479px) {
-  .post {
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    column-gap: 0.625rem;
-    padding: 0.75rem 1rem;
-  }
-
   .actions {
     justify-content: space-between;
   }
@@ -451,11 +434,11 @@
   .more::before,
   .more svg {
     transition:
-      color 150ms ease,
-      background-color 150ms ease;
+      color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease;
   }
 
-  .action:active:not(:disabled),
+  .action:active,
   .more:active::before,
   .more:active svg {
     transform: none;

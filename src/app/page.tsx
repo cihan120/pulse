@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import Feed, { FeedSkeleton } from "@/components/Feed";
-import { mockPosts } from "@/lib/mock-posts";
+import Feed from "@/components/feed/Feed";
+import FeedSkeleton from "@/components/feed/FeedSkeleton";
+import { getFeedPosts } from "@/lib/posts";
 import styles from "./page.module.css";
 
 type SearchParams = PageProps<"/">["searchParams"];
@@ -12,7 +13,7 @@ async function HomeFeed({ searchParams }: { searchParams: SearchParams }) {
 
   // Dev/demo switches: ?state=loading and ?state=empty.
   if (state === "loading") return <FeedSkeleton />;
-  return <Feed posts={state === "empty" ? [] : mockPosts} />;
+  return <Feed posts={state === "empty" ? [] : getFeedPosts()} />;
 }
 
 export default function Home({ searchParams }: PageProps<"/">) {

@@ -7,11 +7,10 @@ type AvatarProps = {
   handle?: string;
   /** sm = 2rem, md = 2.5rem, post = 2.5rem (2.25rem under 480px). */
   size?: "sm" | "md" | "post";
-  className?: string;
 };
 
 /** First letter of the first two words, uppercased. */
-export function getInitials(name: string) {
+function getInitials(name: string) {
   return name
     .trim()
     .split(/\s+/)
@@ -25,14 +24,13 @@ export default function Avatar({
   name,
   handle,
   size = "sm",
-  className,
 }: AvatarProps) {
   const initials =
     getInitials(name) || (handle?.trim().charAt(0).toUpperCase() ?? "");
 
   return (
     <span
-      className={[styles.avatar, size !== "sm" && styles[size], className]
+      className={[styles.avatar, size !== "sm" && styles[size]]
         .filter(Boolean)
         .join(" ")}
       aria-hidden="true"

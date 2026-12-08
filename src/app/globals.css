@@ -1,74 +1,81 @@
 /* Theme is set on <html data-theme="light|dark"> by an inline pre-paint
-   script in layout.tsx. Without JS, the media query fallback below applies. */
+   script (src/lib/theme.ts). Each color token is defined once with
+   light-dark(<light>, <dark>), which resolves against color-scheme. Without
+   JS (no data-theme yet), the OS preference picks the scheme.
+   Do not set color-scheme on elements below :root: the build compiles
+   light-dark() into toggles fixed at :root, so a nested color-scheme would
+   resolve differently than in browsers using native light-dark(). */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
-  --surface-muted: #f4f4f5;
-  --surface-pressed: #e4e4e7;
-  --surface-raised: #ffffff;
-  --border: #e4e4e7;
-  --border-strong: #c4c4cc;
-  --text-muted: #63636b;
-  --brand-purple: #9d4edd;
-  --focus-glow: rgba(157, 78, 221, 0.3);
-  --avatar-bg: #f1e6fb;
-  --avatar-fg: #7b2cbf;
-  --shadow-popover: 0 1px 2px rgba(24, 24, 27, 0.06),
-    0 8px 24px rgba(24, 24, 27, 0.12);
-  --accent-text: #7b2cbf;
-  --like: #c92a62;
-  --repost: #237032;
-  --surface-hover: #fafafa;
-  --skeleton: #ececef;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --surface-muted: #18181b;
-  --surface-pressed: #2e2e33;
-  --surface-raised: #141417;
-  --border: #2e2e33;
-  --border-strong: #4a4a52;
-  --text-muted: #a1a1aa;
-  --brand-purple: #9d4edd;
-  --focus-glow: rgba(157, 78, 221, 0.45);
-  --avatar-bg: #2a1a3a;
-  --avatar-fg: #d8b4fe;
-  --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.6);
-  --accent-text: #c77dff;
-  --like: #f06595;
-  --repost: #51cf66;
-  --surface-hover: #111113;
-  --skeleton: #1f1f23;
 }
 
-/* No-JS fallback: follow the OS until a theme attribute exists. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --surface-muted: #18181b;
-    --surface-pressed: #2e2e33;
-    --surface-raised: #141417;
-    --border: #2e2e33;
-    --border-strong: #4a4a52;
-    --text-muted: #a1a1aa;
-    --brand-purple: #9d4edd;
-    --focus-glow: rgba(157, 78, 221, 0.45);
-    --avatar-bg: #2a1a3a;
-    --avatar-fg: #d8b4fe;
-    --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.5),
-      0 12px 32px rgba(0, 0, 0, 0.6);
-    --accent-text: #c77dff;
-    --like: #f06595;
-    --repost: #51cf66;
-    --surface-hover: #111113;
-    --skeleton: #1f1f23;
+  }
+}
+
+:root {
+  /* Brand (theme-independent). src/app/icon.svg hard-codes the same two. */
+  --brand-purple: #9d4edd;
+  --brand-pink: #ff4d8d;
+
+  --background: light-dark(#ffffff, #0a0a0a);
+  --foreground: light-dark(#171717, #ededed);
+  --surface-muted: light-dark(#f4f4f5, #18181b);
+  --surface-pressed: light-dark(#e4e4e7, #2e2e33);
+  --surface-raised: light-dark(#ffffff, #141417);
+  --surface-hover: light-dark(#fafafa, #111113);
+  --border: light-dark(#e4e4e7, #2e2e33);
+  --border-strong: light-dark(#c4c4cc, #4a4a52);
+  --text-muted: light-dark(#63636b, #a1a1aa);
+  --focus-glow: light-dark(rgba(157, 78, 221, 0.3), rgba(157, 78, 221, 0.45));
+  --avatar-bg: light-dark(#f1e6fb, #2a1a3a);
+  --avatar-fg: light-dark(#7b2cbf, #d8b4fe);
+  --accent-text: light-dark(#7b2cbf, #c77dff);
+  --like: light-dark(#c92a62, #f06595);
+  --repost: light-dark(#237032, #51cf66);
+  --skeleton: light-dark(#ececef, #1f1f23);
+
+  /* Popover shadow. The two themes use a different far layer
+     (light 0 8px 24px, dark 0 12px 32px), so both layers are always present
+     and the unused one is transparent in the other theme. */
+  --shadow-color-near: light-dark(rgba(24, 24, 27, 0.06), rgba(0, 0, 0, 0.5));
+  --shadow-color-far-light: light-dark(rgba(24, 24, 27, 0.12), transparent);
+  --shadow-color-far-dark: light-dark(transparent, rgba(0, 0, 0, 0.6));
+  --shadow-popover: 0 1px 2px var(--shadow-color-near),
+    0 8px 24px var(--shadow-color-far-light),
+    0 12px 32px var(--shadow-color-far-dark);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-press: 100ms;
+  --duration-fast: 150ms;
+  --duration-medium: 200ms;
+  --duration: 250ms;
+
+  /* Post layout, shared by PostCard, PostSkeleton and the post Avatar. */
+  --post-padding: 1rem 1.25rem;
+  --post-avatar-size: 2.5rem;
+  --post-column-gap: 0.75rem;
+}
+
+@media (max-width: 599px) {
+  :root {
+    --post-padding: 0.875rem 1rem;
+  }
+}
+
+@media (max-width: 479px) {
+  :root {
+    --post-padding: 0.75rem 1rem;
+    --post-avatar-size: 2.25rem;
+    --post-column-gap: 0.625rem;
   }
 }
 
@@ -111,4 +118,36 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Same, but only below a breakpoint: for labels that collapse on small
+   screens (e.g. icon-only buttons) while staying in the accessibility tree. */
+@media (max-width: 599px) {
+  .visuallyHiddenBelowSm {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (max-width: 479px) {
+  .visuallyHiddenBelowXs {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
 }
