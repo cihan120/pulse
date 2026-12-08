@@ -19,13 +19,6 @@
 }
 
 .search {
-  /* Colors live in local variables so dark mode only swaps values. */
-  --search-bg: #f4f4f5;
-  --search-border: #e4e4e7;
-  --search-border-hover: #c4c4cc;
-  --search-muted: #63636b;
-  --brand-purple: #9d4edd;
-
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
@@ -33,21 +26,12 @@
   margin: 0 1rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  .search {
-    --search-bg: #18181b;
-    --search-border: #2e2e33;
-    --search-border-hover: #4a4a52;
-    --search-muted: #a1a1aa;
-  }
-}
-
 .searchIcon {
   position: absolute;
   left: 0.875rem;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--search-muted);
+  color: var(--text-muted);
   pointer-events: none;
   transition: color 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -56,9 +40,9 @@
   width: 100%;
   height: 2.5rem;
   padding: 0 1rem 0 2.5rem;
-  border: 1px solid var(--search-border);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--search-bg);
+  background: var(--surface-muted);
   color: inherit;
   font: inherit;
   font-size: 0.9375rem;
@@ -69,7 +53,7 @@
 }
 
 .searchInput::placeholder {
-  color: var(--search-muted);
+  color: var(--text-muted);
   opacity: 1;
 }
 
@@ -80,12 +64,12 @@
 }
 
 .searchInput:hover {
-  border-color: var(--search-border-hover);
+  border-color: var(--border-strong);
 }
 
 .search:focus-within .searchInput {
   border-color: var(--brand-purple);
-  box-shadow: 0 0 0 3px rgba(157, 78, 221, 0.3);
+  box-shadow: 0 0 0 3px var(--focus-glow);
 }
 
 .search:focus-within .searchIcon {
@@ -97,6 +81,18 @@
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Extra breathing room so the primary action reads as its own group. */
+.actions .createPost {
+  margin-left: 0.5rem;
 }
 
 .createPost {
@@ -175,6 +171,19 @@
 
 /* Small screens: icon-only circle; the label stays readable by screen readers. */
 @media (max-width: 599px) {
+  .navigations {
+    padding: 1rem;
+  }
+
+  .search {
+    min-width: 5rem;
+    margin: 0 0.75rem;
+  }
+
+  .actions .createPost {
+    margin-left: 0;
+  }
+
   .createPost {
     width: 2.5rem;
     padding: 0;

@@ -1,0 +1,109 @@
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toggle:hover {
+    background-color: var(--surface-muted);
+    border-color: var(--border-strong);
+    color: var(--foreground);
+  }
+}
+
+.toggle:active {
+  transition-duration: 100ms;
+  background-color: var(--surface-pressed);
+  transform: scale(0.94);
+}
+
+.toggle:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+@media (forced-colors: active) {
+  .toggle:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* Both icons share one grid cell and crossfade. */
+.icon {
+  grid-area: 1 / 1;
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The global data-theme-switching rule kills every transition while the
+   theme flips; exempt the icons so the sun/moon swap still animates. */
+:global(:root[data-theme-switching]) .icon {
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Light theme (and the no-JS default) -> Moon is the target. */
+.moon {
+  opacity: 1;
+  transform: none;
+}
+
+.sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+:global(:root[data-theme="dark"]) .moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+:global(:root[data-theme="dark"]) .sun {
+  opacity: 1;
+  transform: none;
+}
+
+/* No-JS fallback mirrors the token fallback in globals.css. */
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .moon {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+
+  :global(:root:not([data-theme])) .sun {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle:active {
+    transform: none;
+  }
+
+  .icon,
+  :global(:root[data-theme="dark"]) .icon,
+  :global(:root:not([data-theme])) .icon {
+    transform: none;
+  }
+}

@@ -1,17 +1,68 @@
-:root {
+/* Theme is set on <html data-theme="light|dark"> by an inline pre-paint
+   script in layout.tsx. Without JS, the media query fallback below applies. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
+  --surface-muted: #f4f4f5;
+  --surface-pressed: #e4e4e7;
+  --surface-raised: #ffffff;
+  --border: #e4e4e7;
+  --border-strong: #c4c4cc;
+  --text-muted: #63636b;
+  --brand-purple: #9d4edd;
+  --focus-glow: rgba(157, 78, 221, 0.3);
+  --avatar-bg: #f1e6fb;
+  --avatar-fg: #7b2cbf;
+  --shadow-popover: 0 1px 2px rgba(24, 24, 27, 0.06),
+    0 8px 24px rgba(24, 24, 27, 0.12);
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --surface-muted: #18181b;
+  --surface-pressed: #2e2e33;
+  --surface-raised: #141417;
+  --border: #2e2e33;
+  --border-strong: #4a4a52;
+  --text-muted: #a1a1aa;
+  --brand-purple: #9d4edd;
+  --focus-glow: rgba(157, 78, 221, 0.45);
+  --avatar-bg: #2a1a3a;
+  --avatar-fg: #d8b4fe;
+  --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+/* No-JS fallback: follow the OS until a theme attribute exists. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
+    color-scheme: dark;
     --background: #0a0a0a;
     --foreground: #ededed;
+    --surface-muted: #18181b;
+    --surface-pressed: #2e2e33;
+    --surface-raised: #141417;
+    --border: #2e2e33;
+    --border-strong: #4a4a52;
+    --text-muted: #a1a1aa;
+    --brand-purple: #9d4edd;
+    --focus-glow: rgba(157, 78, 221, 0.45);
+    --avatar-bg: #2a1a3a;
+    --avatar-fg: #d8b4fe;
+    --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.5),
+      0 12px 32px rgba(0, 0, 0, 0.6);
   }
+}
 
-  html {
-    color-scheme: dark;
-  }
+/* Theme switches are instant: suppress every transition for the frame
+   in which the tokens flip (attribute is set/removed by ThemeToggle). */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 body {
