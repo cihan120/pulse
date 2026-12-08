@@ -66,25 +66,6 @@
   transform: rotate(180deg);
 }
 
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  background: var(--avatar-bg);
-  color: var(--avatar-fg);
-  font: 600 0.8125rem/1 var(--font-sans), system-ui, sans-serif;
-  letter-spacing: 0.02em;
-}
-
-.avatarLarge {
-  width: 2.5rem;
-  height: 2.5rem;
-  font-size: 0.9375rem;
-}
-
 /* ---------- Panel ---------- */
 
 .panel {

@@ -18,6 +18,7 @@ import {
   User,
   type LucideIcon,
 } from "lucide-react";
+import Avatar from "@/components/Avatar";
 import styles from "./UserMenu.module.css";
 
 // Placeholder until auth exists.
@@ -28,27 +29,6 @@ const links: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("");
-}
-
-function Avatar({ name, large = false }: { name: string; large?: boolean }) {
-  const initials = getInitials(name);
-  return (
-    <span
-      className={`${styles.avatar} ${large ? styles.avatarLarge : ""}`}
-      aria-hidden="true"
-    >
-      {initials || <User size={large ? 20 : 16} />}
-    </span>
-  );
-}
 
 export default function UserMenu() {
   const panelId = useId();
@@ -154,7 +134,7 @@ export default function UserMenu() {
         onKeyDown={onPanelKeyDown}
       >
         <div className={styles.header}>
-          <Avatar name={currentUser.name} large />
+          <Avatar name={currentUser.name} size="md" />
           <div className={styles.identity}>
             <p className={styles.name} title={currentUser.name}>
               {currentUser.name}
