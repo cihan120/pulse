@@ -1,0 +1,122 @@
+/* Closed state, and the close transition (opacity + 4px drop, 150ms). */
+.dialog {
+  width: 37.5rem;
+  max-width: calc(100vw - 2rem);
+  /* Top-anchored, so the dialog doesn't jump as the text grows. */
+  margin: max(2rem, 8dvh) auto auto;
+  max-height: calc(100dvh - 2 * max(2rem, 8dvh));
+  padding: 0;
+  /* Kept in forced colors, where the backdrop is invisible. */
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--surface-raised);
+  color: var(--foreground);
+  box-shadow: var(--shadow-popover);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out,
+    overlay 150ms ease-out allow-discrete,
+    display 150ms ease-out allow-discrete;
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--duration-medium);
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* No blur: the feed stays recognisable, and blur is costly on low-end phones.
+   ::backdrop inherits custom properties from the dialog in current browsers;
+   the per-theme fallbacks cover engines where it doesn't. */
+.dialog::backdrop {
+  background: var(--backdrop, rgba(24, 24, 27, 0.45));
+  opacity: 0;
+  transition:
+    opacity 150ms ease-out,
+    overlay 150ms ease-out allow-discrete,
+    display 150ms ease-out allow-discrete;
+}
+
+:root[data-theme="dark"] .dialog::backdrop {
+  background: var(--backdrop, rgba(0, 0, 0, 0.7));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .dialog::backdrop {
+    background: var(--backdrop, rgba(0, 0, 0, 0.7));
+  }
+}
+
+.dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-medium);
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Below 600px: a full-screen sheet that slides up. */
+@media (max-width: 599px) {
+  .dialog {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .dialog[open] {
+    transition-duration: var(--duration);
+  }
+
+  @starting-style {
+    .dialog[open] {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+}
+
+/* Reduced motion: open fades only; close is instant. */
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop {
+    transform: none;
+    transition: none;
+  }
+
+  .dialog[open],
+  .dialog[open]::backdrop {
+    transition:
+      opacity var(--duration-fast) ease,
+      overlay var(--duration-fast) allow-discrete,
+      display var(--duration-fast) allow-discrete;
+  }
+
+  @starting-style {
+    .dialog[open] {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}

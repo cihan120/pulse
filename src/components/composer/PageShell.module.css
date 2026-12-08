@@ -1,0 +1,15 @@
+/* Same card as the feed. */
+.card {
+  max-width: 37.5rem;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--background);
+}
+
+@media (max-width: 599px) {
+  .card {
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+}

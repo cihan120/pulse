@@ -1,0 +1,731 @@
+/* ---------- Grid ----------
+   One form, placed by the shell. Direct children: .title, .dismiss, .body,
+   .tools, .cancel, .submit (or .confirm in place of the last three), .alert. */
+.composer {
+  /* Inner layer of the 2-layer focus ring: matches the surface behind. */
+  --ring-gap: var(--background);
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  min-height: 0;
+}
+
+.modal {
+  --ring-gap: var(--surface-raised);
+  flex: 1;
+  /* The dialog's max-height minus its 1px borders. A max size on the grid
+     itself lets the 1fr body row shrink and scroll. */
+  max-height: calc(100dvh - 2 * max(2rem, 8dvh) - 2px);
+  grid-template-areas:
+    "title title title dismiss"
+    "body body body body"
+    "tools tools cancel submit"
+    "alert alert alert alert";
+}
+
+.page {
+  grid-template-areas:
+    "dismiss title title title"
+    "body body body body"
+    "tools tools cancel submit"
+    "alert alert alert alert";
+}
+
+/* ---------- Head row ---------- */
+.title {
+  grid-area: title;
+  align-self: center;
+  min-width: 0;
+  padding-left: var(--post-padding-x);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.modal .title {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.page .title {
+  padding-left: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.dismiss {
+  grid-area: dismiss;
+  /* Its column is shared with Post below (as wide as that button): keep the
+     X at the outer edge of the row. */
+  justify-self: end;
+  margin: 0.5rem;
+}
+
+.page .dismiss {
+  justify-self: start;
+}
+
+.page .dismiss {
+  margin: 0.5rem 0.25rem 0.5rem 0.5rem;
+}
+
+/* ---------- Icon buttons (dismiss, attach) ---------- */
+.iconButton {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color var(--duration) var(--ease-out),
+    background-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out),
+    opacity var(--duration-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconButton:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--surface-muted);
+    color: var(--foreground);
+  }
+}
+
+.iconButton:active:not(:disabled, [aria-disabled="true"]) {
+  transition-duration: var(--duration-press);
+  transform: scale(0.94);
+  background-color: var(--surface-pressed);
+}
+
+.iconButton:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ring-gap),
+    0 0 0 4px var(--brand-purple);
+}
+
+.iconButton:disabled,
+.iconButton[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.attach {
+  color: var(--accent-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .attach:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--accent-text) 12%, transparent);
+    color: var(--accent-text);
+  }
+}
+
+.attach:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--accent-text) 16%, transparent);
+}
+
+/* ---------- Body ---------- */
+.body {
+  grid-area: body;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--post-avatar-size) minmax(0, 1fr);
+  column-gap: var(--post-column-gap);
+  align-items: start;
+  padding: var(--post-padding);
+  border-block: 1px solid var(--border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.content {
+  min-width: 0;
+}
+
+/* Name and handle: same as the PostCard meta row. */
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.name {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.handle {
+  flex-shrink: 2;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+/* Same type as the post body, so text wraps exactly as in the feed. */
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 6rem;
+  margin-top: 0.125rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: 400 1rem/1.5 var(--font-sans), system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  caret-color: var(--brand-purple);
+  resize: none;
+  field-sizing: content;
+}
+
+.page .textarea {
+  min-height: 7.5rem;
+}
+
+.textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* The only main field, focused on open; the caret shows focus. */
+.textarea:focus {
+  outline: none;
+}
+
+@supports not (field-sizing: content) {
+  .textarea {
+    overflow: hidden;
+  }
+}
+
+.inlineError,
+.alertMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--danger);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.inlineError {
+  margin-top: 0.5rem;
+}
+
+.inlineError svg,
+.alertMessage svg,
+.fieldError svg {
+  flex-shrink: 0;
+  margin-top: 0.1em;
+}
+
+/* ---------- Image ---------- */
+.preview {
+  position: relative;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.previewImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 2rem visible circle inside a 2.5rem hit area. Same colours in both themes:
+   it sits on the photo. */
+.remove {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.remove::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  transition:
+    background-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+.remove svg {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .remove:hover::before {
+    background: rgba(0, 0, 0, 0.75);
+  }
+}
+
+.remove:active::before {
+  transition-duration: var(--duration-press);
+  transform: scale(0.94);
+}
+
+.remove:focus-visible {
+  outline: none;
+}
+
+.remove:focus-visible::before {
+  box-shadow:
+    0 0 0 2px var(--ring-gap),
+    0 0 0 4px var(--brand-purple);
+}
+
+.remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.altField {
+  margin-top: 0.75rem;
+}
+
+.altLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.375rem;
+}
+
+.altLabel {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.altCount {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.altInput {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-field);
+  border-radius: 0.625rem;
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.9375rem;
+  outline: none;
+  transition:
+    border-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out);
+}
+
+.altInput:hover {
+  border-color: var(--border-strong);
+}
+
+.altInput[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.altInput:focus {
+  border-color: var(--brand-purple);
+  box-shadow: 0 0 0 3px var(--focus-glow);
+}
+
+.fieldError:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  color: var(--danger);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.helper {
+  margin-top: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* ---------- Footer ---------- */
+.tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-block: 0.5rem;
+  /* Space between the character counter and Cancel. */
+  padding-right: 0.75rem;
+  /* Attach icon lines up with the left content edge (under the avatar),
+     mirroring the close button on the right; -0.625rem offsets the icon's
+     padding inside its 2.5rem button. */
+  padding-left: calc(var(--post-padding-x) - 0.625rem);
+}
+
+.counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  color: var(--accent-text);
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.8);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    visibility var(--duration-fast),
+    color var(--duration-fast) ease;
+}
+
+.counter:not([data-level="hidden"]) {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.counter[data-level="near"] {
+  color: var(--warning);
+}
+
+.counter[data-level="over"] {
+  color: var(--danger);
+}
+
+.ring {
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  stroke: var(--border);
+}
+
+.ringArc {
+  stroke: currentColor;
+  transition: stroke-dashoffset 100ms linear;
+}
+
+.remaining {
+  min-width: 2ch;
+  text-align: right;
+  font: 600 0.8125rem/1 var(--font-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ghost pill: Cancel, Keep editing, Discard. */
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  font: 600 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    border-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ghost:hover:not(:disabled) {
+    background-color: var(--surface-muted);
+    border-color: var(--border-strong);
+  }
+}
+
+.ghost:active:not(:disabled) {
+  transition-duration: var(--duration-press);
+  background-color: var(--surface-pressed);
+  transform: scale(0.97);
+}
+
+.ghost:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ring-gap),
+    0 0 0 4px var(--brand-purple);
+}
+
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cancel {
+  grid-area: cancel;
+  align-self: center;
+}
+
+.discard {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .discard:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--danger) 10%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  }
+}
+
+.discard:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+
+/* Post: the shared gradient pill (hover, active, focus ring, forced colors
+   and reduced motion come with it). */
+.submit {
+  composes: button from "../ui/CreateButton.module.css";
+  grid-area: submit;
+  align-self: center;
+  min-width: 5.5rem;
+  margin: 0 var(--post-padding-x) 0 0.5rem;
+  padding: 0 1.25rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.composer .submit {
+  transition:
+    transform var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    opacity var(--duration-fast) ease;
+}
+
+.composer .submit:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--ring-gap),
+    0 0 0 4px var(--create-ring);
+}
+
+/* Can't post yet: stays focusable (aria-disabled), no lift or glow. */
+.composer .submit[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.composer .submit[aria-disabled="true"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--ring-gap),
+    0 0 0 4px var(--create-ring);
+}
+
+.spinner {
+  flex-shrink: 0;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Discard confirmation: replaces the footer cells. */
+.confirm {
+  grid-row: tools;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem var(--post-padding-x);
+}
+
+.confirmQuestion {
+  margin-right: auto;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+/* Permanently mounted role="alert"; only the message has spacing. */
+.alert {
+  grid-area: alert;
+  min-width: 0;
+}
+
+.alertMessage {
+  padding: 0 var(--post-padding-x) 0.75rem;
+}
+
+/* ---------- Small screens: sheet / edge to edge ---------- */
+@media (max-width: 599px) {
+  .composer,
+  .modal,
+  .page {
+    grid-template-areas:
+      "dismiss title title submit"
+      "alert alert alert alert"
+      "body body body body"
+      "tools tools tools tools";
+    grid-template-rows: auto auto minmax(0, max-content) auto;
+    /* The footer sits under the text instead of being pinned to the bottom. */
+    align-content: start;
+  }
+
+  .modal {
+    max-height: none;
+    padding:
+      env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .modal .title,
+  .page .title {
+    padding-left: 0;
+  }
+
+  .dismiss,
+  .page .dismiss {
+    margin: 0.375rem 0.25rem 0.375rem 0.5rem;
+  }
+
+  .tools {
+    padding-inline: calc(var(--post-padding-x) - 0.625rem)
+      var(--post-padding-x);
+  }
+
+  .cancel {
+    display: none;
+  }
+
+  .submit {
+    margin: 0 0.5rem 0 0;
+  }
+
+  .alertMessage {
+    padding-top: 0.25rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .submit {
+    padding: 0 1rem;
+  }
+}
+
+/* ---------- Touch ---------- */
+@media (pointer: coarse) {
+  .iconButton,
+  .remove {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .ghost,
+  .submit,
+  .altInput {
+    height: 2.75rem;
+  }
+}
+
+/* ---------- Forced colors ---------- */
+@media (forced-colors: active) {
+  .textarea:focus,
+  .altInput:focus {
+    outline: 2px solid Highlight;
+  }
+
+  .iconButton:focus-visible,
+  .ghost:focus-visible,
+  .remove:focus-visible,
+  .composer .submit:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .composer .submit[aria-disabled="true"] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .iconButton,
+  .ghost,
+  .remove::before {
+    transition:
+      color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease;
+  }
+
+  .iconButton:active:not(:disabled, [aria-disabled="true"]),
+  .ghost:active:not(:disabled),
+  .remove:active::before,
+  .composer .submit:hover,
+  .composer .submit:active {
+    transform: none;
+  }
+
+  .composer .submit {
+    transition:
+      box-shadow var(--duration) ease,
+      opacity var(--duration-fast) ease;
+  }
+
+  .counter {
+    transform: none;
+    transition:
+      opacity var(--duration-fast) ease,
+      visibility var(--duration-fast),
+      color var(--duration-fast) ease;
+  }
+
+  .ringArc {
+    transition: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

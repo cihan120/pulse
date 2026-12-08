@@ -21,6 +21,21 @@
   background: var(--surface-muted);
 }
 
+/* Just published: a one-time brand tint that fades out. Kept under reduced
+   motion, since it's a colour change rather than movement. */
+.post[data-new] {
+  animation: new-post 1200ms var(--ease-out) 200ms backwards;
+}
+
+@keyframes new-post {
+  from {
+    background-color: color-mix(in srgb, var(--brand-purple) 8%, var(--background));
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
 .avatarLink {
   display: flex;
   border-radius: 999px;

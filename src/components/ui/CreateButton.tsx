@@ -1,5 +1,9 @@
+"use client";
+
+import type { MouseEvent } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { requestComposerFocus } from "@/lib/focus-composer";
 import styles from "./CreateButton.module.css";
 
 type CreateButtonProps = {
@@ -8,6 +12,16 @@ type CreateButtonProps = {
   compact?: boolean;
   className?: string;
 };
+
+/** Already on the full-page composer: focus it instead of navigating, which
+ *  the intercepting modal route would turn into a second composer. */
+function onClick(event: MouseEvent<HTMLAnchorElement>) {
+  if (window.location.pathname !== "/create") return;
+  // Modified clicks (new tab/window) keep the browser's default.
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  requestComposerFocus();
+}
 
 /** The gradient primary action that links to the post composer. */
 export default function CreateButton({
@@ -21,6 +35,7 @@ export default function CreateButton({
         .filter(Boolean)
         .join(" ")}
       href="/create"
+      onClick={onClick}
     >
       <Plus size={18} aria-hidden="true" />
       <span className={compact ? "visuallyHiddenBelowSm" : undefined}>

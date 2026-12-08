@@ -19,10 +19,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
+import { currentUser } from "@/lib/current-user";
 import styles from "./UserMenu.module.css";
-
-// Placeholder until auth exists.
-const currentUser = { name: "Pulse User", handle: "pulseuser" };
 
 const links: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/profile", label: "Profile", icon: User },

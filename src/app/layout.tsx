@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Fredoka } from "next/font/google";
 import Header from "@/components/header/Header";
 import InlineScript from "@/components/ui/InlineScript";
+import LiveAnnouncer from "@/components/ui/LiveAnnouncer";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   description: "Share what's on your mind and see what's happening.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
@@ -34,6 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <Header />
         {children}
+        {/* Intercepted routes (the /create composer) open here as a modal. */}
+        {modal}
+        <LiveAnnouncer />
       </body>
     </html>
   );

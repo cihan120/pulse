@@ -121,9 +121,15 @@ type PostCardProps = {
   post: Post;
   /** Load this post's image eagerly (first image in the feed). */
   eagerImage?: boolean;
+  /** Just published by the user: tint the card once. */
+  isNew?: boolean;
 };
 
-export default function PostCard({ post, eagerImage = false }: PostCardProps) {
+export default function PostCard({
+  post,
+  eagerImage = false,
+  isNew = false,
+}: PostCardProps) {
   const router = useRouter();
   const { id, author, counts } = post;
 
@@ -195,6 +201,7 @@ export default function PostCard({ post, eagerImage = false }: PostCardProps) {
     <article
       className={styles.post}
       aria-labelledby={`${nameId} ${timeId}`}
+      data-new={isNew || undefined}
       onClick={onClick}
       onAuxClick={onAuxClick}
     >

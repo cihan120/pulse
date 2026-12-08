@@ -41,6 +41,11 @@
   --like: light-dark(#c92a62, #f06595);
   --repost: light-dark(#237032, #51cf66);
   --skeleton: light-dark(#ececef, #1f1f23);
+  --danger: light-dark(#c92a2a, #ff6b6b);
+  --warning: light-dark(#a15c00, #f59f00);
+  --backdrop: light-dark(rgba(24, 24, 27, 0.45), rgba(0, 0, 0, 0.7));
+  /* Form field boundary: 3:1 or better against the field and the page. */
+  --border-field: light-dark(#8e8e96, #6b6b73);
 
   /* Popover shadow. The two themes use a different far layer
      (light 0 8px 24px, dark 0 12px 32px), so both layers are always present
@@ -60,20 +65,22 @@
   --duration: 250ms;
 
   /* Post layout, shared by PostCard, PostSkeleton and the post Avatar. */
-  --post-padding: 1rem 1.25rem;
+  --post-padding-x: 1.25rem;
+  --post-padding: 1rem var(--post-padding-x);
   --post-avatar-size: 2.5rem;
   --post-column-gap: 0.75rem;
 }
 
 @media (max-width: 599px) {
   :root {
-    --post-padding: 0.875rem 1rem;
+    --post-padding-x: 1rem;
+    --post-padding: 0.875rem var(--post-padding-x);
   }
 }
 
 @media (max-width: 479px) {
   :root {
-    --post-padding: 0.75rem 1rem;
+    --post-padding: 0.75rem var(--post-padding-x);
     --post-avatar-size: 2.25rem;
     --post-column-gap: 0.625rem;
   }
@@ -99,6 +106,11 @@ body {
   box-sizing: border-box;
   padding: 0;
   margin: 0;
+}
+
+/* Scroll lock while a modal dialog (e.g. the composer) is open. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 a {
