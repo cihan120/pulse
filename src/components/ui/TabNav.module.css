@@ -1,0 +1,83 @@
+.list {
+  display: flex;
+  list-style: none;
+}
+
+.item {
+  flex: 1;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 3rem;
+  color: var(--text-muted);
+  font: 600 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
+  transition:
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    background: var(--surface-hover);
+    color: var(--foreground);
+  }
+}
+
+.link:active {
+  background: var(--surface-muted);
+}
+
+.link[aria-current="page"] {
+  color: var(--foreground);
+}
+
+/* Indicator under the label only, in the logo's two brand colours. It
+   jumps between tabs (no movement to reduce). */
+.label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+}
+
+.link[aria-current="page"] .label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-purple), var(--brand-pink));
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+/* First row of a card: the hover tint follows the card's corners. */
+@media (min-width: 600px) {
+  .atTop .item:first-child .link {
+    border-top-left-radius: calc(1rem - 1px);
+  }
+
+  .atTop .item:last-child .link {
+    border-top-right-radius: calc(1rem - 1px);
+  }
+}
+
+@media (forced-colors: active) {
+  .link[aria-current="page"] .label::after {
+    background: Highlight;
+  }
+
+  .link:focus-visible {
+    outline-color: Highlight;
+  }
+}

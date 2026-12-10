@@ -16,7 +16,7 @@ import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookie";
      cookie themselves) or on prefetch/RSC fetches, whose response could
      land after a login and put an old token back. */
 
-const SIGNED_IN_ONLY = ["/create"];
+const SIGNED_IN_ONLY = ["/create", "/settings"];
 
 function needsAccount(pathname: string) {
   return SIGNED_IN_ONLY.some(

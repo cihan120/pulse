@@ -26,3 +26,18 @@
 .post {
   font-size: 0.9375rem;
 }
+
+/* Profile header. */
+.lg {
+  width: 5rem;
+  height: 5rem;
+  font-size: 1.5rem;
+}
+
+@media (max-width: 479px) {
+  .lg {
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: 1.375rem;
+  }
+}

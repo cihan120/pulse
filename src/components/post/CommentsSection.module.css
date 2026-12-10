@@ -89,44 +89,10 @@
   composes: button from "../ui/CreateButton.module.css";
 }
 
-/* The composer's ghost pill. */
+/* The shared ghost pill (hover, active, focus, forced colors and reduced
+   motion come with it). */
 .secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 2.5rem;
-  padding: 0 1rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--foreground);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  transition:
-    background-color var(--duration) var(--ease-out),
-    border-color var(--duration) var(--ease-out),
-    transform var(--duration) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .secondary:hover {
-    background-color: var(--surface-muted);
-    border-color: var(--border-strong);
-  }
-}
-
-.secondary:active {
-  transition-duration: var(--duration-press);
-  background-color: var(--surface-pressed);
-  transform: scale(0.97);
-}
-
-.secondary:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--background),
-    0 0 0 4px var(--brand-purple);
+  composes: button from "../ui/GhostButton.module.css";
 }
 
 @media (max-width: 479px) {
@@ -144,24 +110,5 @@
   .primary,
   .secondary {
     height: 2.75rem;
-  }
-}
-
-@media (forced-colors: active) {
-  .secondary:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .secondary {
-    transition:
-      background-color var(--duration) ease,
-      border-color var(--duration) ease;
-  }
-
-  .secondary:active {
-    transform: none;
   }
 }

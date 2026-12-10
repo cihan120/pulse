@@ -1,15 +1,7 @@
-/* Same page padding as the home page, same card as the feed, same content
-   as the empty feed (EmptyFeed.module.css). */
-.main {
-  padding: 0.5rem 2rem 4rem;
-}
-
+/* Same card as the other pages, same content as the empty feed
+   (EmptyFeed.module.css). */
 .card {
-  max-width: 37.5rem;
-  margin-inline: auto;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--background);
+  composes: card from "./PageCard.module.css";
 }
 
 .empty {
@@ -33,13 +25,3 @@
   margin-top: 0.5rem;
 }
 
-@media (max-width: 599px) {
-  .main {
-    padding: 0;
-  }
-
-  .card {
-    border-width: 1px 0 0;
-    border-radius: 0;
-  }
-}

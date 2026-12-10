@@ -1,12 +1,10 @@
-/* Same page padding as the home page. */
-.main {
-  padding: 0.5rem 2rem 4rem;
-}
+/* ---------- Page card ----------
+   The feed's bordered card as a page frame, with hairlines between its
+   rows (title bar, profile header, tabs, lists). Edge to edge under 600px.
+   Used by the post, profile, list, settings and home pages. */
 
-/* Same card as the feed; hairlines between the title bar, the post and
-   the comments. */
 .card {
-  max-width: 37.5rem;
+  max-width: var(--column-width);
   margin-inline: auto;
   border: 1px solid var(--border);
   border-radius: 1rem;
@@ -23,6 +21,7 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
   padding: 0.5rem;
 }
 
@@ -41,13 +40,13 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .back:hover {
+  a.back:hover {
     background-color: var(--surface-muted);
     color: var(--foreground);
   }
 }
 
-.back:active {
+a.back:active {
   transition-duration: var(--duration-press);
   transform: scale(0.94);
   background-color: var(--surface-pressed);
@@ -67,11 +66,39 @@
   font-weight: 700;
 }
 
-@media (max-width: 599px) {
-  .main {
-    padding: 0;
-  }
+/* Two-line title: a name over a muted detail (post count, handle). */
+.titleBlock {
+  display: grid;
+  min-width: 0;
+  padding-left: 0.25rem;
+}
 
+.titleMain {
+  color: var(--foreground);
+  font: 700 1.0625rem/1.3 var(--font-sans), system-ui, sans-serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titleSub {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Loading title: bars with the footprint of .titleMain and .titleSub. */
+.titleSkeleton {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 0.25rem;
+}
+
+@media (max-width: 599px) {
   .card {
     border-width: 1px 0 0;
     border-radius: 0;
@@ -103,7 +130,7 @@
       background-color var(--duration-fast) ease;
   }
 
-  .back:active {
+  a.back:active {
     transform: none;
   }
 }

@@ -5,9 +5,12 @@ type AvatarProps = {
   name: string;
   /** Used for the initial when the name is empty (without "@"). */
   handle?: string;
-  /** sm = 2rem, md = 2.5rem, post = 2.5rem (2.25rem under 480px). */
-  size?: "sm" | "md" | "post";
+  /** sm = 2rem, md = 2.5rem, post = 2.5rem (2.25rem under 480px),
+   *  lg = 5rem (4.5rem under 480px). */
+  size?: "sm" | "md" | "post" | "lg";
 };
+
+const ICON_SIZES = { sm: 16, md: 20, post: 20, lg: 32 } as const;
 
 /** First letter of the first two words, uppercased. */
 function getInitials(name: string) {
@@ -35,7 +38,7 @@ export default function Avatar({
         .join(" ")}
       aria-hidden="true"
     >
-      {initials || <User size={size === "sm" ? 16 : 20} />}
+      {initials || <User size={ICON_SIZES[size]} />}
     </span>
   );
 }

@@ -1,0 +1,25 @@
+/* The feed's card, at sidebar width. Not clipped, so rows keep their own
+   hover tint; the last one is rounded to the frame. */
+.card {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--background);
+}
+
+/* Same type as the Comments heading. */
+.heading {
+  padding: 1rem 1.25rem 0.5rem;
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.list {
+  padding-bottom: 0.5rem;
+}
+
+.list > :last-child > * {
+  border-bottom-left-radius: calc(1rem - 1px);
+  border-bottom-right-radius: calc(1rem - 1px);
+}

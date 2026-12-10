@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, SearchX } from "lucide-react";
+import ColumnLayout from "@/components/layout/ColumnLayout";
 import styles from "./NotFoundState.module.css";
 
 type NotFoundStateProps = {
@@ -7,11 +8,11 @@ type NotFoundStateProps = {
   text: string;
 };
 
-/** A whole page saying something doesn't exist, in the feed's card with
- *  the empty feed's look, and a way back home. */
+/** A whole page saying something doesn't exist, in the page card with the
+ *  empty feed's look, and a way back home. */
 export default function NotFoundState({ title, text }: NotFoundStateProps) {
   return (
-    <main className={styles.main}>
+    <ColumnLayout>
       <div className={styles.card}>
         <div className={styles.empty}>
           <span className={styles.badge} aria-hidden="true">
@@ -25,6 +26,6 @@ export default function NotFoundState({ title, text }: NotFoundStateProps) {
           </Link>
         </div>
       </div>
-    </main>
+    </ColumnLayout>
   );
 }

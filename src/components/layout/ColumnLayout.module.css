@@ -1,0 +1,38 @@
+/* One centred column; from 1080px a second one for the sidebar. Every page
+   using the layout reserves it, so the main column sits at the same x on
+   every page. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, var(--column-width));
+  justify-content: center;
+  column-gap: var(--layout-gap);
+  align-items: start;
+  padding: 0.5rem 2rem 4rem;
+}
+
+.main {
+  min-width: 0;
+}
+
+/* Below 1080px the sidebar isn't shown (and leaves the accessibility tree). */
+.aside {
+  display: none;
+}
+
+@media (min-width: 67.5rem) {
+  .layout {
+    grid-template-columns: minmax(0, var(--column-width)) var(--sidebar-width);
+  }
+
+  .aside {
+    display: block;
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+@media (max-width: 599px) {
+  .layout {
+    padding: 0;
+  }
+}

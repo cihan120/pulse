@@ -1,0 +1,19 @@
+/* The settings page's "Profile" section. */
+.section {
+  padding: 1.25rem var(--post-padding-x) 1.5rem;
+}
+
+/* Same type as the Comments heading. */
+.heading {
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}

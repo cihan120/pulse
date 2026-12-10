@@ -1,9 +1,5 @@
-.main {
-  padding: 0.5rem 2rem 4rem;
-}
-
-@media (max-width: 599px) {
-  .main {
-    padding: 0;
-  }
+/* "Explore For you" in the Following feed's empty states. */
+.explore {
+  composes: button from "../components/ui/GhostButton.module.css";
+  margin-top: 0.5rem;
 }

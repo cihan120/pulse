@@ -1,0 +1,54 @@
+/* Same grid as UserRow. */
+.rows > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--post-avatar-size) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "avatar text action"
+    "avatar bio bio";
+  column-gap: var(--post-column-gap);
+  align-items: start;
+  padding: var(--post-padding);
+}
+
+.avatar {
+  grid-area: avatar;
+  width: var(--post-avatar-size);
+  height: var(--post-avatar-size);
+}
+
+.lines {
+  grid-area: text;
+  display: grid;
+  gap: 0.5rem;
+  align-self: center;
+}
+
+.name {
+  width: 7rem;
+}
+
+.handle {
+  width: 4.5rem;
+}
+
+.pill {
+  grid-area: action;
+  width: 6rem;
+  height: 2rem;
+}
+
+.bio {
+  grid-area: bio;
+  width: 85%;
+  margin-top: 0.625rem;
+}
+
+@media (pointer: coarse) {
+  .pill {
+    height: 2.5rem;
+  }
+}

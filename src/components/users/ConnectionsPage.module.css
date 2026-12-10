@@ -1,0 +1,25 @@
+.titleMain {
+  width: 8rem;
+  height: 0.875rem;
+}
+
+.titleSub {
+  width: 4rem;
+  height: 0.625rem;
+}
+
+/* The last row's hover tint follows the card's bottom corners. */
+@media (min-width: 600px) {
+  .lastInCard > :last-child > * {
+    border-bottom-left-radius: calc(1rem - 1px);
+    border-bottom-right-radius: calc(1rem - 1px);
+  }
+}
+
+.limit {
+  padding: 1rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: center;
+}

@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import PostCard from "@/components/feed/PostCard";
+import ColumnLayout from "@/components/layout/ColumnLayout";
 import CommentsSection from "@/components/post/CommentsSection";
 import PostPageSkeleton from "@/components/post/PostPageSkeleton";
+import WhoToFollow from "@/components/users/WhoToFollow";
 import { getPostPageData } from "@/server/post-page";
-import styles from "./page.module.css";
+import styles from "@/components/ui/PageCard.module.css";
 
 const TITLE_EXCERPT_LENGTH = 60;
 
@@ -48,7 +50,7 @@ export default function PostPage({ params }: PageProps<"/post/[id]">) {
   // The header is rendered by the root layout; the title bar is static, so
   // it's part of the prerendered shell.
   return (
-    <main className={styles.main}>
+    <ColumnLayout aside={<WhoToFollow />}>
       <div className={styles.card}>
         <div className={styles.bar}>
           <Link href="/" className={styles.back} aria-label="Back to feed">
@@ -60,6 +62,6 @@ export default function PostPage({ params }: PageProps<"/post/[id]">) {
           <PostDetail params={params} />
         </Suspense>
       </div>
-    </main>
+    </ColumnLayout>
   );
 }

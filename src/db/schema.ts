@@ -183,8 +183,13 @@ export const follows = sqliteTable(
   (table) => [
     // Covers "who does X follow".
     primaryKey({ columns: [table.followerId, table.followingId] }),
-    // "Who follows X".
-    index("follows_following_id_idx").on(table.followingId),
+    // "Who follows X": follower counts, and the followers list newest first
+    // (a popular account's list is long, so it's read in index order rather
+    // than sorted). "Who X follows" is short enough to sort.
+    index("follows_following_id_created_at_idx").on(
+      table.followingId,
+      table.createdAt,
+    ),
     check("follows_not_self", sql`${table.followerId} <> ${table.followingId}`),
   ],
 );

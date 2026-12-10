@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import EmptyFeed from "@/components/feed/EmptyFeed";
 import PostCard from "@/components/feed/PostCard";
 import {
@@ -21,13 +26,22 @@ type FeedProps = {
   posts: Post[];
   /** There's a viewer; signed-out reactions go to log-in. */
   signedIn: boolean;
+  /** Inside a PageCard, below another row: no frame of its own. */
+  bare?: boolean;
+  /** Shown when there are no posts (defaults to EmptyFeed). */
+  empty?: ReactNode;
 };
 
 /**
  * The server posts, newest first. A post that was just published gets a
  * one-time tint (see new-post-highlight.ts).
  */
-export default function Feed({ posts, signedIn }: FeedProps) {
+export default function Feed({
+  posts,
+  signedIn,
+  bare = false,
+  empty = <EmptyFeed />,
+}: FeedProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const highlightedId = useSyncExternalStore(
     subscribeHighlightedPost,
@@ -104,13 +118,13 @@ export default function Feed({ posts, signedIn }: FeedProps) {
   return (
     <section
       ref={sectionRef}
-      className={styles.feed}
+      className={bare ? styles.bare : styles.feed}
       aria-label="Posts"
       // Focus target after deleting the last remaining post.
       tabIndex={-1}
     >
       {posts.length === 0 ? (
-        <EmptyFeed />
+        empty
       ) : (
         posts.map((post) => (
           <PostCard

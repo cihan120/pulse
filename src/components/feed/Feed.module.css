@@ -7,7 +7,8 @@
 }
 
 /* Programmatic focus target (after a delete), not a control. */
-.feed:focus {
+.feed:focus,
+.bare:focus {
   outline: none;
 }
 
@@ -18,15 +19,20 @@
   border-top-right-radius: calc(1rem - 1px);
 }
 
-.feed > :last-child {
+.feed > :last-child,
+.bare > :last-child {
   border-bottom-left-radius: calc(1rem - 1px);
   border-bottom-right-radius: calc(1rem - 1px);
 }
 
 /* Hairline dividers between posts (and skeletons), none above the first. */
-.feed > * + * {
+.feed > * + *,
+.bare > * + * {
   border-top: 1px solid var(--border);
 }
+
+/* `bare`: inside a PageCard, below a title bar, profile header or tabs.
+   The card is the frame, so only the last post's corners are rounded. */
 
 /* Edge to edge: drop the side borders and rounding, keep the top border. */
 @media (max-width: 599px) {
@@ -36,7 +42,8 @@
   }
 
   .feed > :first-child,
-  .feed > :last-child {
+  .feed > :last-child,
+  .bare > :last-child {
     border-radius: 0;
   }
 }

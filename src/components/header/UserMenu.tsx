@@ -19,11 +19,13 @@ import { logOut } from "@/server/auth-actions";
 import menu from "@/components/ui/Menu.module.css";
 import styles from "./UserMenu.module.css";
 
-const links: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/profile", label: "Profile", icon: User },
-  { href: "/saved", label: "Saved", icon: Bookmark },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
+function menuLinks(user: UserSummary): { href: string; label: string; icon: LucideIcon }[] {
+  return [
+    { href: `/u/${user.handle}`, label: "Profile", icon: User },
+    { href: "/saved", label: "Saved", icon: Bookmark },
+    { href: "/settings", label: "Settings", icon: Settings },
+  ];
+}
 
 /** Submit button of the log-out form; shows progress until the signed-out
  *  page has loaded. */
@@ -101,7 +103,7 @@ export default function UserMenu({ user }: { user: UserSummary }) {
         <hr className={styles.divider} />
 
         <ul className={menu.list}>
-          {links.map(({ href, label, icon: Icon }) => (
+          {menuLinks(user).map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link
                 href={href}

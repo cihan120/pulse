@@ -1,0 +1,23 @@
+.box {
+  width: 100%;
+  max-width: 26rem;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  text-align: left;
+}
+
+/* The rows (UserRow compact), tighter in the box. */
+.box > li > * {
+  padding: 0.625rem 0.875rem;
+}
+
+.box > :first-child > * {
+  border-top-left-radius: calc(0.75rem - 1px);
+  border-top-right-radius: calc(0.75rem - 1px);
+}
+
+.box > :last-child > * {
+  border-bottom-left-radius: calc(0.75rem - 1px);
+  border-bottom-right-radius: calc(0.75rem - 1px);
+}

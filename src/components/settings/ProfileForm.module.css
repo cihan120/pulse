@@ -1,0 +1,214 @@
+.form {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+/* ---------- Handle (read-only) ----------
+   Dashed and unfilled: clearly not an input, and not focusable, so it
+   isn't mistaken for a disabled field. */
+
+.handleField {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 0.625rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.readonly svg {
+  flex-shrink: 0;
+}
+
+.handleHint {
+  margin-top: 0.375rem;
+}
+
+/* ---------- Bio ----------
+   The comment field, at the form fields' size and radius. */
+
+.textarea {
+  composes: textarea from "../post/CommentForm.module.css";
+  min-height: 7.25rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.625rem;
+  /* 16px, so iOS doesn't zoom in. */
+  font: 400 1rem/1.5 var(--font-sans), system-ui, sans-serif;
+}
+
+.bioFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.counter {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font: 600 0.8125rem/1 var(--font-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--duration-fast) ease;
+}
+
+.counter[data-level="near"],
+.counter[data-level="limit"] {
+  color: var(--warning);
+}
+
+.counter[data-level="over"] {
+  color: var(--danger);
+}
+
+/* ---------- Form error (as in the auth forms) ---------- */
+
+.alert {
+  composes: alert from "../auth/AuthForm.module.css";
+}
+
+.alertMessage {
+  composes: alertMessage from "../auth/AuthForm.module.css";
+}
+
+/* ---------- Footer: saved status and Save ---------- */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-top: 0.25rem;
+}
+
+/* Permanently mounted role="status"; only takes space with a message. */
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.status:empty {
+  display: none;
+}
+
+.savedText {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--success);
+}
+
+.statusLink {
+  composes: footerLink from "../auth/AuthForm.module.css";
+}
+
+/* Save: the shared gradient pill, like the Comment button. */
+.submit {
+  composes: button from "../ui/CreateButton.module.css";
+  min-width: 6.5rem;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.form .submit {
+  transition:
+    transform var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    opacity var(--duration-fast) ease;
+}
+
+/* Nothing to save, or the bio needs fixing: stays focusable, no lift. */
+.form .submit[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.form .submit[aria-busy="true"] {
+  cursor: progress;
+  transform: none;
+  box-shadow: none;
+}
+
+.form .submit[aria-disabled="true"]:focus-visible,
+.form .submit[aria-busy="true"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--create-ring);
+}
+
+.spinner {
+  flex-shrink: 0;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 479px) {
+  .footer {
+    justify-content: flex-start;
+  }
+
+  .status {
+    flex-basis: 100%;
+  }
+
+  .submit {
+    width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .submit {
+    height: 2.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .form .submit[aria-disabled="true"] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form .submit {
+    transition:
+      box-shadow var(--duration) ease,
+      opacity var(--duration-fast) ease;
+  }
+
+  .form .submit:hover,
+  .form .submit:active {
+    transform: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

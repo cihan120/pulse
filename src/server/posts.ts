@@ -1,9 +1,10 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag, updateTag } from "next/cache";
-import { desc, eq, sql, type SQL } from "drizzle-orm";
+import { desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import {
   bookmarks,
   comments,
+  follows,
   likes,
   postImages,
   posts,
@@ -13,9 +14,10 @@ import {
 import type { Post } from "@/lib/posts";
 import type { NewPostImage } from "@/lib/post-validation";
 import { db } from "@/server/db";
+import { boolColumn, falseColumn, isViewerColumn } from "@/server/sql";
 
-/** Cache tag for everything derived from posts and their reactions, for
- *  every viewer. Creating or deleting a post expires it right away
+/** Cache tag for everything derived from posts and their reactions
+ *  (including their authors' names), for every viewer. Creating or deleting a post expires it right away
  *  (updateTag); a reaction or comment only marks it stale
  *  (revalidateTag(POSTS_TAG, "max")), since other viewers can see a count
  *  a moment late. */
@@ -50,13 +52,17 @@ export function postImagePath(postId: string) {
 
 const FEED_LIMIT = 50;
 
+/** Lifetime of cached post lists. Tags expire them on writes; the short
+ *  revalidate period also picks up writes from other server instances. */
+export const LIST_CACHE_LIFE = { stale: 30, revalidate: 60, expire: 60 * 60 };
+
 type Reaction = typeof likes | typeof reposts | typeof bookmarks;
 
 /** True if the viewer has reacted to the post; always false when signed out. */
 function viewerHas(table: Reaction, viewerId: string | null) {
-  if (!viewerId) return sql<boolean>`0`.mapWith(Boolean);
-  return sql<boolean>`exists (select 1 from ${table} where ${table.postId} = ${posts.id} and ${table.userId} = ${viewerId})`.mapWith(
-    Boolean,
+  if (!viewerId) return falseColumn();
+  return boolColumn(
+    sql`exists (select 1 from ${table} where ${table.postId} = ${posts.id} and ${table.userId} = ${viewerId})`,
   );
 }
 
@@ -80,9 +86,7 @@ function selectPosts(viewerId: string | null, where?: SQL) {
       liked: viewerHas(likes, viewerId),
       reposted: viewerHas(reposts, viewerId),
       saved: viewerHas(bookmarks, viewerId),
-      isOwn: viewerId
-        ? sql<boolean>`${posts.authorId} = ${viewerId}`.mapWith(Boolean)
-        : sql<boolean>`0`.mapWith(Boolean),
+      isOwn: isViewerColumn(posts.authorId, viewerId),
     })
     .from(posts)
     .innerJoin(users, eq(users.id, posts.authorId))
@@ -128,9 +132,54 @@ export async function getFeedPosts(viewerId: string | null): Promise<Post[]> {
   "use cache";
   cacheTag(POSTS_TAG);
   if (viewerId) cacheTag(viewerPostsTag(viewerId));
-  cacheLife({ stale: 30, revalidate: 60, expire: 60 * 60 });
+  cacheLife(LIST_CACHE_LIFE);
 
   const rows = await selectPosts(viewerId).limit(FEED_LIMIT);
+  return rows.map(toPost);
+}
+
+/**
+ * The "Following" home feed: the newest posts by people the viewer follows,
+ * plus their own, newest first. Reposts aren't included. Cached per viewer
+ * with the same tags as the home feed: a new post expires POSTS_TAG, and
+ * following or unfollowing someone expires the viewer's tag.
+ */
+export async function getFollowingFeed(viewerId: string): Promise<Post[]> {
+  "use cache";
+  cacheTag(POSTS_TAG, viewerPostsTag(viewerId));
+  cacheLife(LIST_CACHE_LIFE);
+
+  // One index range per followed author (posts_author_id_created_at_idx),
+  // merged and sorted: fine while people follow hundreds, not millions.
+  const followed = db
+    .select({ id: follows.followingId })
+    .from(follows)
+    .where(eq(follows.followerId, viewerId));
+  const rows = await selectPosts(
+    viewerId,
+    or(eq(posts.authorId, viewerId), inArray(posts.authorId, followed)),
+  ).limit(FEED_LIMIT);
+  return rows.map(toPost);
+}
+
+/**
+ * A user's posts (by normalized handle), newest first, as the viewer (null
+ * when signed out) sees them. Empty for an unknown handle. Cached and tagged
+ * like the home feed, so new posts, reactions and name changes reach it the
+ * same way.
+ */
+export async function getUserPosts(
+  handle: string,
+  viewerId: string | null,
+): Promise<Post[]> {
+  "use cache";
+  cacheTag(POSTS_TAG);
+  if (viewerId) cacheTag(viewerPostsTag(viewerId));
+  cacheLife(LIST_CACHE_LIFE);
+
+  const rows = await selectPosts(viewerId, eq(users.handle, handle)).limit(
+    FEED_LIMIT,
+  );
   return rows.map(toPost);
 }
 

@@ -1,0 +1,68 @@
+/* ---------- Ghost pill ----------
+   The quiet secondary action: "Sign up" under the comments, "Edit profile",
+   "Explore For you". Pairs with the gradient pill (CreateButton). */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    border-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background-color: var(--surface-muted);
+    border-color: var(--border-strong);
+  }
+}
+
+.button:active {
+  transition-duration: var(--duration-press);
+  background-color: var(--surface-pressed);
+  transform: scale(0.97);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+@media (pointer: coarse) {
+  .button {
+    height: 2.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition:
+      background-color var(--duration) ease,
+      border-color var(--duration) ease;
+  }
+
+  .button:active {
+    transform: none;
+  }
+}

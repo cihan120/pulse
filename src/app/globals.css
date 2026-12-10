@@ -43,6 +43,8 @@
   --skeleton: light-dark(#ececef, #1f1f23);
   --danger: light-dark(#c92a2a, #ff6b6b);
   --warning: light-dark(#a15c00, #f59f00);
+  /* Success text and icons (same values as --repost). */
+  --success: light-dark(#237032, #51cf66);
   --backdrop: light-dark(rgba(24, 24, 27, 0.45), rgba(0, 0, 0, 0.7));
   /* Form field boundary: 3:1 or better against the field and the page. */
   --border-field: light-dark(#8e8e96, #6b6b73);
@@ -69,6 +71,11 @@
   --post-padding: 1rem var(--post-padding-x);
   --post-avatar-size: 2.5rem;
   --post-column-gap: 0.75rem;
+
+  /* Page grid (ColumnLayout): the main column and the sidebar. */
+  --column-width: 37.5rem;
+  --sidebar-width: 20rem;
+  --layout-gap: 1.5rem;
 }
 
 @media (max-width: 599px) {
