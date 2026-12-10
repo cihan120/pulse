@@ -21,20 +21,25 @@ import Avatar from "@/components/ui/Avatar";
 import { announce } from "@/lib/announce";
 import { currentUser } from "@/lib/current-user";
 import { clearDraft, readDraft, saveDraft } from "@/lib/draft";
-import { addLocalPost, isQuotaExceededError } from "@/lib/local-posts";
 import {
   checkImageFile,
-  encodeImageForStorage,
+  encodeImageForUpload,
+  IMAGE_ALT_MAX_LENGTH,
   type ImageProblem,
 } from "@/lib/post-image";
 import { POST_MAX_LENGTH, postLength } from "@/lib/post-length";
+import {
+  validateNewPost,
+  type NewPost,
+  type NewPostError,
+} from "@/lib/post-validation";
 import type { Post } from "@/lib/posts";
 import { useHydrated } from "@/lib/use-hydrated";
+import { createPost } from "@/server/post-actions";
 import styles from "./Composer.module.css";
 
 /* ---------- Constants and copy ---------- */
 
-const ALT_MAX_LENGTH = 250;
 /** Counter ring shows from here; the remaining number from NEAR_LIMIT. */
 const RING_FROM = 400;
 const NEAR_LIMIT = 480;
@@ -51,12 +56,20 @@ const IMAGE_ERRORS: Record<ImageProblem, string> = {
   unreadable: "We couldn't open this image. Try a different file.",
 };
 
-type SubmitProblem = "generic" | "quota";
+/** A rule the post broke (checked here and again on the server), or
+ *  "generic" for anything unexpected (network, server error). */
+type SubmitProblem = NewPostError | "generic";
 
 const SUBMIT_ERRORS: Record<SubmitProblem, string> = {
   generic: "Couldn't publish your post. Try again.",
-  quota:
-    "Couldn't save your post because browser storage is full. Remove the image and try again.",
+  signedOut: "You're signed out. Sign in and try again.",
+  emptyBody: "Add some text to post.",
+  bodyTooLong: `Your post is over the ${POST_MAX_LENGTH} character limit. Shorten it and try again.`,
+  imageInvalid: "We couldn't use this image. Remove it and try a different one.",
+  imageTooLarge:
+    "This image is too large to post. Remove it and choose a smaller one.",
+  altMissing: "Describe the image before posting.",
+  altTooLong: `The image description is over ${IMAGE_ALT_MAX_LENGTH} characters. Shorten it and try again.`,
 };
 
 /* ---------- Helpers ---------- */
@@ -99,13 +112,6 @@ function autoGrow(textarea: HTMLTextAreaElement) {
   textarea.style.height = `${textarea.scrollHeight}px`;
 }
 
-function createId() {
-  // randomUUID needs a secure context (not plain http on a LAN address).
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
-
 /* ---------- Composer ---------- */
 
 export type ComposerHandle = {
@@ -123,7 +129,7 @@ type ComposerProps = {
   titleId: string;
   /** Close the composer. Called once closing is confirmed (or the draft is clean). */
   onDismiss: () => void;
-  /** Called after the post has been saved. */
+  /** Called after the post has been published, with the post as saved. */
   onPosted: (post: Post) => void;
   /** Restore unsent text from sessionStorage. Must be false while hydrating. */
   restoreDraft?: boolean;
@@ -166,6 +172,9 @@ export default function Composer({
   const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
+  /** Set synchronously on submit, so a second submit can't slip in before
+   *  the pending state has rendered. */
+  const submittingRef = useRef(false);
 
   const [text, setText] = useState(() => (restoreDraft ? readDraft() : ""));
   const [image, setImage] = useState<AttachedImage | null>(null);
@@ -378,41 +387,54 @@ export default function Composer({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canPost) return;
+    if (!canPost || submittingRef.current) return;
     if (image && !alt.trim()) {
       setAltError(true);
       altRef.current?.focus();
       return;
     }
 
+    submittingRef.current = true;
     setSubmitError(null);
     setPending(true);
     pendingTimerRef.current = setTimeout(
       () => setShowPending(true),
       PENDING_DELAY_MS,
     );
+
+    function fail(problem: SubmitProblem) {
+      submittingRef.current = false;
+      setSubmitError(problem);
+      setPending(false);
+      setShowPending(false);
+      if (problem === "altMissing") setAltError(true);
+    }
+
     try {
-      const stored = image ? await encodeImageForStorage(image.url) : null;
-      const post: Post = {
-        id: createId(),
-        author: { name: currentUser.name, handle: currentUser.handle },
-        createdAt: new Date().toISOString(),
-        body: text.trim(),
-        ...(stored && { image: { ...stored, alt: alt.trim() } }),
-        counts: { likes: 0, comments: 0, reposts: 0 },
-        liked: false,
-        reposted: false,
-        saved: false,
+      const encoded = image ? await encodeImageForUpload(image.url) : null;
+      const input: NewPost = {
+        body: text,
+        image: encoded && { ...encoded, alt },
       };
-      addLocalPost(post);
+      // Same rules as the server, so problems (e.g. an image too large to
+      // send) show up without a round trip.
+      const checked = validateNewPost(input);
+      if (!checked.ok) {
+        fail(checked.error);
+        return;
+      }
+      // Also re-renders the current route, so the feed has the new post.
+      const result = await createPost(input);
+      if (!result.ok) {
+        fail(result.error);
+        return;
+      }
       clearDraft();
       announce("Post published.");
       // Stays pending: the shell closes the composer now.
-      onPosted(post);
-    } catch (error) {
-      setSubmitError(isQuotaExceededError(error) ? "quota" : "generic");
-      setPending(false);
-      setShowPending(false);
+      onPosted(result.post);
+    } catch {
+      fail("generic");
     } finally {
       clearTimeout(pendingTimerRef.current);
     }
@@ -523,7 +545,7 @@ export default function Composer({
                     Image description
                   </label>
                   <span className={styles.altCount} aria-hidden="true">
-                    {alt.length}/{ALT_MAX_LENGTH}
+                    {alt.length}/{IMAGE_ALT_MAX_LENGTH}
                   </span>
                 </div>
                 <input
@@ -532,7 +554,7 @@ export default function Composer({
                   type="text"
                   className={styles.altInput}
                   value={alt}
-                  maxLength={ALT_MAX_LENGTH}
+                  maxLength={IMAGE_ALT_MAX_LENGTH}
                   readOnly={pending}
                   aria-invalid={altError || undefined}
                   aria-describedby={`${altHelperId} ${altErrorId}`}

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Composer, { type ComposerHandle } from "@/components/composer/Composer";
 import { onComposerFocusRequest } from "@/lib/focus-composer";
-import { highlightPost } from "@/lib/local-posts";
+import { highlightPost } from "@/lib/new-post-highlight";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useResetOnHide } from "@/lib/use-reset-on-hide";
 import styles from "./PageShell.module.css";

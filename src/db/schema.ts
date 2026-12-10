@@ -1,0 +1,169 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
+
+/* ---------- Conventions ----------
+   Ids are text (crypto.randomUUID). Timestamps are integer milliseconds
+   since the epoch, read and written as Date objects. Deleting a user or a
+   post cascades to everything that references it. */
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+
+const createdAt = () =>
+  integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date());
+
+const userRef = (name: string) =>
+  text(name)
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+const postRef = () =>
+  text("post_id")
+    .notNull()
+    .references(() => posts.id, { onDelete: "cascade" });
+
+/* ---------- Users and sessions ---------- */
+
+export const users = sqliteTable("users", {
+  id: id(),
+  name: text("name").notNull(),
+  /** Without the leading "@". Stored lowercase, so uniqueness is case-insensitive. */
+  handle: text("handle").notNull().unique(),
+  bio: text("bio").notNull().default(""),
+  /** Null until the account has a password (auth comes later). */
+  passwordHash: text("password_hash"),
+  createdAt: createdAt(),
+});
+
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: userRef("user_id"),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("sessions_user_id_idx").on(table.userId)],
+);
+
+/* ---------- Posts ---------- */
+
+export const posts = sqliteTable(
+  "posts",
+  {
+    id: id(),
+    authorId: userRef("author_id"),
+    body: text("body").notNull(),
+    /** A site path (e.g. /mock/…) or a data:image/… URL. */
+    imageSrc: text("image_src"),
+    imageAlt: text("image_alt"),
+    imageWidth: integer("image_width"),
+    imageHeight: integer("image_height"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // Home feed: newest first, id as a stable tiebreaker.
+    index("posts_created_at_idx").on(table.createdAt, table.id),
+    // Profile and following feeds.
+    index("posts_author_id_created_at_idx").on(table.authorId, table.createdAt),
+    // An image has all four fields, or none.
+    check(
+      "posts_image_complete",
+      sql`(${table.imageSrc} is null and ${table.imageAlt} is null and ${table.imageWidth} is null and ${table.imageHeight} is null)
+        or (${table.imageSrc} is not null and ${table.imageAlt} is not null and ${table.imageWidth} > 0 and ${table.imageHeight} > 0)`,
+    ),
+  ],
+);
+
+/* ---------- Reactions ----------
+   One row per user and post. The primary key covers lookups by user;
+   the post_id index serves the per-post counts. */
+
+export const likes = sqliteTable(
+  "likes",
+  {
+    userId: userRef("user_id"),
+    postId: postRef(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.postId] }),
+    index("likes_post_id_idx").on(table.postId),
+  ],
+);
+
+export const reposts = sqliteTable(
+  "reposts",
+  {
+    userId: userRef("user_id"),
+    postId: postRef(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.postId] }),
+    index("reposts_post_id_idx").on(table.postId),
+    // A user's reposts, newest first (profile timeline).
+    index("reposts_user_id_created_at_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+export const bookmarks = sqliteTable(
+  "bookmarks",
+  {
+    userId: userRef("user_id"),
+    postId: postRef(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.postId] }),
+    index("bookmarks_post_id_idx").on(table.postId),
+    // A user's saved posts, most recently saved first.
+    index("bookmarks_user_id_created_at_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+/* ---------- Comments ---------- */
+
+export const comments = sqliteTable(
+  "comments",
+  {
+    id: id(),
+    postId: postRef(),
+    authorId: userRef("author_id"),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // A post's comments in order, and its comment count.
+    index("comments_post_id_created_at_idx").on(table.postId, table.createdAt),
+    index("comments_author_id_idx").on(table.authorId),
+  ],
+);
+
+/* ---------- Follows ---------- */
+
+export const follows = sqliteTable(
+  "follows",
+  {
+    followerId: userRef("follower_id"),
+    followingId: userRef("following_id"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // Covers "who does X follow".
+    primaryKey({ columns: [table.followerId, table.followingId] }),
+    // "Who follows X".
+    index("follows_following_id_idx").on(table.followingId),
+    check("follows_not_self", sql`${table.followerId} <> ${table.followingId}`),
+  ],
+);

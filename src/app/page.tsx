@@ -1,19 +1,24 @@
 import { Suspense } from "react";
 import Feed from "@/components/feed/Feed";
 import FeedSkeleton from "@/components/feed/FeedSkeleton";
-import { getFeedPosts } from "@/lib/posts";
+import { getCurrentUser } from "@/server/current-user";
+import { getFeedPosts } from "@/server/posts";
 import styles from "./page.module.css";
 
 type SearchParams = PageProps<"/">["searchParams"];
 
-// Reads searchParams (request data), so it renders per request inside a
-// Suspense boundary; the rest of the page stays in the prerendered shell.
+// Reads searchParams and the database (request data), so it renders per
+// request inside a Suspense boundary; the rest of the page stays in the
+// prerendered shell.
 async function HomeFeed({ searchParams }: { searchParams: SearchParams }) {
   const { state } = await searchParams;
 
   // Dev/demo switches: ?state=loading and ?state=empty.
   if (state === "loading") return <FeedSkeleton />;
-  return <Feed posts={state === "empty" ? [] : getFeedPosts()} />;
+  if (state === "empty") return <Feed posts={[]} />;
+
+  const viewer = await getCurrentUser();
+  return <Feed posts={await getFeedPosts(viewer?.id ?? null)} />;
 }
 
 export default function Home({ searchParams }: PageProps<"/">) {

@@ -1,5 +1,4 @@
-import { mockPosts } from "@/lib/mock-posts";
-
+/** A post as the UI renders it, for one viewer. Loaded by `@/server/posts`. */
 export type Post = {
   id: string;
   author: {
@@ -16,8 +15,3 @@ export type Post = {
   reposted: boolean;
   saved: boolean;
 };
-
-/** Posts for the home feed. Mock data until there's a backend. */
-export function getFeedPosts(): Post[] {
-  return mockPosts;
-}

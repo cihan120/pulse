@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Composer, { type ComposerHandle } from "@/components/composer/Composer";
-import { highlightPost } from "@/lib/local-posts";
+import { highlightPost } from "@/lib/new-post-highlight";
 import type { Post } from "@/lib/posts";
 import { useResetOnHide } from "@/lib/use-reset-on-hide";
 import styles from "./ModalShell.module.css";

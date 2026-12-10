@@ -6,43 +6,42 @@ import PostCard from "@/components/feed/PostCard";
 import {
   clearHighlightedPost,
   getHighlightedPostId,
-  getLocalPosts,
   getServerHighlightedPostId,
-  getServerLocalPosts,
-  subscribeLocalPosts,
-} from "@/lib/local-posts";
+  subscribeHighlightedPost,
+} from "@/lib/new-post-highlight";
 import type { Post } from "@/lib/posts";
 import styles from "./Feed.module.css";
 
 /** Matches the data-new tint in PostCard.module.css (200ms delay + 1200ms fade). */
 const HIGHLIGHT_MS = 1400;
+/** How long a highlight waits for its post to arrive from the server. */
+const HIGHLIGHT_WAIT_MS = 5000;
 
 /**
- * Server posts, with posts created in this browser (localStorage) prepended.
- * The server snapshot of the local posts is empty, so hydration matches the
- * server HTML; local posts appear in the render right after it. The empty
- * state shows only when there are no posts at all.
+ * The server posts, newest first. A post that was just published gets a
+ * one-time tint (see new-post-highlight.ts).
  */
 export default function Feed({ posts }: { posts: Post[] }) {
   const sectionRef = useRef<HTMLElement>(null);
-  const localPosts = useSyncExternalStore(
-    subscribeLocalPosts,
-    getLocalPosts,
-    getServerLocalPosts,
-  );
   const highlightedId = useSyncExternalStore(
-    subscribeLocalPosts,
+    subscribeHighlightedPost,
     getHighlightedPostId,
     getServerHighlightedPostId,
   );
-  const allPosts = localPosts.length > 0 ? [...localPosts, ...posts] : posts;
-  // Server posts only, so the eager (LCP) image doesn't change after hydration.
+  // The highlight can be set a moment before the refreshed feed arrives.
+  const highlightShown =
+    highlightedId !== null && posts.some((post) => post.id === highlightedId);
   const firstImageId = posts.find((post) => post.image)?.id;
 
-  // A post was just published: bring it into view if it's off-screen, then
-  // clear the one-time highlight once its tint has faded.
+  // A post was just published: once it's in the feed, bring it into view if
+  // it's off-screen, then clear the one-time highlight after its tint has
+  // faded. If it never shows up (e.g. ?state=empty), give up after a while.
   useEffect(() => {
     if (!highlightedId) return;
+    if (!highlightShown) {
+      const timer = setTimeout(clearHighlightedPost, HIGHLIGHT_WAIT_MS);
+      return () => clearTimeout(timer);
+    }
     const card = sectionRef.current?.querySelector("[data-new]");
     if (card) {
       const { top } = card.getBoundingClientRect();
@@ -55,14 +54,14 @@ export default function Feed({ posts }: { posts: Post[] }) {
     }
     const timer = setTimeout(clearHighlightedPost, HIGHLIGHT_MS);
     return () => clearTimeout(timer);
-  }, [highlightedId]);
+  }, [highlightedId, highlightShown]);
 
   return (
     <section ref={sectionRef} className={styles.feed} aria-label="Posts">
-      {allPosts.length === 0 ? (
+      {posts.length === 0 ? (
         <EmptyFeed />
       ) : (
-        allPosts.map((post) => (
+        posts.map((post) => (
           <PostCard
             key={post.id}
             post={post}

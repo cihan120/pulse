@@ -2,13 +2,20 @@
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-const ALLOWED_IMAGE_TYPES = new Set([
+export const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/gif",
   "image/webp",
   "image/avif",
 ]);
+
+/** Longest image description, in UTF-16 code units (as the input's maxLength). */
+export const IMAGE_ALT_MAX_LENGTH = 250;
+
+/** Largest data URL the server accepts for an attached image (about 1.1 MB
+ *  of image data). Encoded images are far smaller in practice. */
+export const MAX_IMAGE_DATA_URL_LENGTH = 1.5 * 1024 * 1024;
 
 /** Longest edge of a stored image, in pixels. */
 const MAX_EDGE = 1280;
@@ -25,11 +32,11 @@ export function checkImageFile(file: File): ImageProblem | null {
 }
 
 /**
- * Re-encodes an image for localStorage: longest edge at most 1280px, WebP at
+ * Re-encodes an image for upload: longest edge at most 1280px, WebP at
  * quality 0.8 (JPEG where the browser can't encode WebP). Returns a data URL.
  * Animated GIFs keep only their first frame.
  */
-export async function encodeImageForStorage(
+export async function encodeImageForUpload(
   src: string,
 ): Promise<{ src: string; width: number; height: number }> {
   const image = new Image();
