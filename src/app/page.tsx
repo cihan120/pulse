@@ -4,11 +4,12 @@ import { Inbox, UserPlus } from "lucide-react";
 import EmptyFeed from "@/components/feed/EmptyFeed";
 import Feed from "@/components/feed/Feed";
 import FeedSkeleton from "@/components/feed/FeedSkeleton";
+import PagedFeed from "@/components/feed/PagedFeed";
 import ColumnLayout from "@/components/layout/ColumnLayout";
+import Sidebar from "@/components/layout/Sidebar";
 import TabNav from "@/components/ui/TabNav";
 import LatchedEmptyState from "@/components/users/LatchedEmptyState";
 import SuggestionsBox from "@/components/users/SuggestionsBox";
-import WhoToFollow from "@/components/users/WhoToFollow";
 import { getCurrentUser, type CurrentUser } from "@/server/current-user";
 import { getFeedPosts, getFollowingFeed } from "@/server/posts";
 import { getProfile, getSuggestedUsers } from "@/server/users";
@@ -39,11 +40,11 @@ function feedKind(value: string | string[] | undefined): FeedKind {
  *  empty state to show). Shared by the feed and the sidebar; deduplicated
  *  per request. */
 const getFollowingView = cache(async (viewer: CurrentUser) => {
-  const [posts, profile] = await Promise.all([
-    getFollowingFeed(viewer.id),
+  const [page, profile] = await Promise.all([
+    getFollowingFeed(viewer.id, null),
     getProfile(viewer.handle, viewer.id),
   ]);
-  return { posts, followsAnyone: (profile?.counts.following ?? 0) > 0 };
+  return { page, followsAnyone: (profile?.counts.following ?? 0) > 0 };
 });
 
 /** The Following feed's empty state lists suggestions itself, so the
@@ -53,23 +54,28 @@ async function showsSuggestionsInFeed(searchParams: SearchParams) {
   if (state || feedKind(feed) !== "following") return false;
   const viewer = await getCurrentUser();
   if (!viewer) return false;
-  const { posts, followsAnyone } = await getFollowingView(viewer);
-  return posts.length === 0 && !followsAnyone;
+  const { page, followsAnyone } = await getFollowingView(viewer);
+  return page.posts.length === 0 && !followsAnyone;
 }
 
+const FOR_YOU = { kind: "forYou" } as const;
+const FOLLOWING = { kind: "following" } as const;
+
 async function ForYouFeed({ viewer }: { viewer: CurrentUser }) {
-  return <Feed bare posts={await getFeedPosts(viewer.id)} signedIn />;
+  const page = await getFeedPosts(viewer.id, null);
+  return <PagedFeed bare source={FOR_YOU} page={page} signedIn />;
 }
 
 /** The empty states stay for the visit (LatchedEmptyState): following
  *  someone from the suggestions refreshes this data, and the list shouldn't
  *  vanish under the pointer or take keyboard focus with it. */
 async function FollowingFeed({ viewer }: { viewer: CurrentUser }) {
-  const { posts, followsAnyone } = await getFollowingView(viewer);
+  const { page, followsAnyone } = await getFollowingView(viewer);
+  const { posts } = page;
   if (posts.length > 0) {
     return (
       <LatchedEmptyState empty={null}>
-        <Feed bare posts={posts} signedIn />
+        <PagedFeed bare source={FOLLOWING} page={page} signedIn />
       </LatchedEmptyState>
     );
   }
@@ -139,7 +145,8 @@ async function HomeFeed({ searchParams }: { searchParams: SearchParams }) {
 
   const viewer = await getCurrentUser();
   if (!viewer) {
-    return <Feed posts={await getFeedPosts(null)} signedIn={false} />;
+    const page = await getFeedPosts(null, null);
+    return <PagedFeed source={FOR_YOU} page={page} signedIn={false} />;
   }
 
   const kind = feedKind(feed);
@@ -168,7 +175,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
   // The header is rendered by the root layout.
   return (
     <ColumnLayout
-      aside={<WhoToFollow hideWhen={() => showsSuggestionsInFeed(searchParams)} />}
+      aside={<Sidebar hideWhen={() => showsSuggestionsInFeed(searchParams)} />}
     >
       <h1 className="visuallyHidden">Home</h1>
       <Suspense fallback={<FeedSkeleton />}>

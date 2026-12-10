@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, MessageCircle, PenLine } from "lucide-react";
 import EmptyFeed from "@/components/feed/EmptyFeed";
-import Feed from "@/components/feed/Feed";
+import PagedFeed from "@/components/feed/PagedFeed";
 import FeedSkeleton from "@/components/feed/FeedSkeleton";
 import ColumnLayout from "@/components/layout/ColumnLayout";
+import Sidebar from "@/components/layout/Sidebar";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSkeleton, {
   ProfileTitleSkeleton,
 } from "@/components/profile/ProfileSkeleton";
-import WhoToFollow from "@/components/users/WhoToFollow";
 import { countLabel } from "@/lib/format";
 import { getCurrentUser } from "@/server/current-user";
 import { getUserPosts } from "@/server/posts";
@@ -60,7 +60,7 @@ async function ProfilePosts({ params }: { params: Params }) {
   const { handle } = await params;
   const { profile, viewer } = await getProfilePageData(handle);
   const user = await getCurrentUser();
-  const posts = await getUserPosts(profile.handle, user?.id ?? null);
+  const page = await getUserPosts(profile.handle, user?.id ?? null, null);
 
   const empty = profile.isSelf ? (
     <EmptyFeed
@@ -78,7 +78,15 @@ async function ProfilePosts({ params }: { params: Params }) {
     </EmptyFeed>
   );
 
-  return <Feed bare posts={posts} signedIn={viewer !== null} empty={empty} />;
+  return (
+    <PagedFeed
+      bare
+      source={{ kind: "user", handle: profile.handle }}
+      page={page}
+      signedIn={viewer !== null}
+      empty={empty}
+    />
+  );
 }
 
 export default function ProfilePage({ params }: PageProps<"/u/[handle]">) {
@@ -88,7 +96,7 @@ export default function ProfilePage({ params }: PageProps<"/u/[handle]">) {
     <ColumnLayout
       aside={
         // The person on this profile isn't suggested beside it.
-        <WhoToFollow excludeHandle={() => params.then(({ handle }) => parseHandle(handle))} />
+        <Sidebar excludeHandle={() => params.then(({ handle }) => parseHandle(handle))} />
       }
     >
       <div className={page.card}>

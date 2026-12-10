@@ -1,6 +1,18 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag, updateTag } from "next/cache";
-import { and, asc, desc, eq, exists, ne, not, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  like,
+  ne,
+  not,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { follows, posts, users } from "@/db/schema";
 import {
@@ -241,6 +253,57 @@ export async function getSuggestedUsers(
       ),
     )
     .orderBy(desc(followerCount()), asc(users.handle))
+    .limit(count);
+}
+
+/** Most people in one search. */
+const SEARCH_USERS_MAX = 20;
+
+/** `text` as a LIKE pattern matching itself literally, then `suffix`. */
+function likePattern(text: string, suffix: string) {
+  return `${text.replace(/[\\%_]/g, "\\$&")}${suffix}`;
+}
+
+/**
+ * People whose handle, name or a word of their name starts with `q` (a
+ * leading "@" is ignored; case-insensitive for ASCII), as the viewer sees
+ * them: an exact handle first, then other handle matches, then the most
+ * followed. Scans users with LIKE (escaped, so "%" and "_" are literal),
+ * which suits a small community; a large one would index names for search.
+ */
+export async function searchUsers(
+  q: string,
+  viewerId: string | null,
+  limit = 5,
+): Promise<UserListItem[]> {
+  "use cache";
+  cacheTag(USERS_TAG);
+  if (viewerId) cacheTag(viewerUsersTag(viewerId));
+  cacheLife(LIST_CACHE_LIFE);
+
+  const text = q.trim().replace(/^@/, "").toLowerCase();
+  if (!text) return [];
+  const count = Math.min(Math.max(Math.trunc(limit) || 1, 1), SEARCH_USERS_MAX);
+  const prefix = likePattern(text, "%");
+  const escape = (pattern: SQL) => sql`${pattern} escape '\\'`;
+  const handleMatches = escape(like(users.handle, prefix));
+
+  return db
+    .select(userListColumns(viewerId))
+    .from(users)
+    .where(
+      or(
+        handleMatches,
+        escape(like(users.name, prefix)),
+        escape(like(users.name, `% ${prefix}`)),
+      ),
+    )
+    .orderBy(
+      desc(eq(users.handle, text)),
+      desc(handleMatches),
+      desc(followerCount()),
+      asc(users.handle),
+    )
     .limit(count);
 }
 

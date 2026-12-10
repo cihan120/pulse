@@ -1,0 +1,21 @@
+/* Same footprint as TrendingCard's rows: a tag line over a count line. */
+.rows {
+  padding-bottom: 0.5rem;
+}
+
+.row {
+  display: grid;
+  align-content: center;
+  gap: 0.5rem;
+  min-height: calc(0.9375rem * 1.35 + 0.8125rem * 1.35 + 1rem);
+  padding: 0.5rem 1.25rem;
+}
+
+.tag {
+  width: 6rem;
+}
+
+.count {
+  width: 3.5rem;
+  height: 0.625rem;
+}

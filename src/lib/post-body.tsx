@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { hashtagPath, splitPostText } from "@/lib/post-tokens";
 
-// Mentions/hashtags must not start mid-word (emails, "issue#12"), and a
-// mention longer than 30 chars isn't a mention at all. One capture group, so
-// split() still interleaves text and tokens.
-const TOKEN_PATTERN =
-  /((?<![\w@])@\w{1,30}(?!\w)|(?<![\w&])#\w+|https?:\/\/\S+)/;
 const TRAILING_PUNCTUATION = ".,!?;:)]}'\"";
 const URL_DISPLAY_LENGTH = 30;
 
@@ -30,8 +26,8 @@ function splitTrailing(part: string): [url: string, trailing: string] {
  * `linkClassName` is applied to every generated link.
  */
 export function renderPostBody(body: string, linkClassName: string): ReactNode[] {
-  // With a capture group, odd indexes are the matched tokens.
-  return body.split(TOKEN_PATTERN).flatMap((part, index): ReactNode[] => {
+  // Odd indexes are the matched tokens (see post-tokens.ts).
+  return splitPostText(body).flatMap((part, index): ReactNode[] => {
     if (index % 2 === 0) return part ? [part] : [];
 
     if (part.startsWith("@")) {
@@ -45,11 +41,7 @@ export function renderPostBody(body: string, linkClassName: string): ReactNode[]
 
     if (part.startsWith("#")) {
       return [
-        <Link
-          key={index}
-          href={`/search?q=${encodeURIComponent(part)}`}
-          className={linkClassName}
-        >
+        <Link key={index} href={hashtagPath(part)} className={linkClassName}>
           {part}
         </Link>,
       ];

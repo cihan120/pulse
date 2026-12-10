@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import Form from "next/form";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import Logo from "@/components/header/Logo";
+import SearchField, { SearchInput } from "@/components/header/SearchField";
 import ThemeToggle from "@/components/header/ThemeToggle";
 import HeaderAccount, {
   AccountPlaceholder,
@@ -16,20 +18,17 @@ export default function Header() {
         <Link className={styles.brand} href="/">
           <Logo size={35} />
         </Link>
-        <form role="search" className={styles.search}>
+        {/* GET /search?q=…, navigating client-side. */}
+        <Form action="/search" role="search" className={styles.search}>
           <label htmlFor="site-search" className="visuallyHidden">
             Search
           </label>
           <Search className={styles.searchIcon} size={18} aria-hidden="true" />
-          <input
-            id="site-search"
-            className={styles.searchInput}
-            type="search"
-            name="q"
-            placeholder="Search..."
-            autoComplete="off"
-          />
-        </form>
+          {/* Reads the URL: the query shows on /search. */}
+          <Suspense fallback={<SearchInput />}>
+            <SearchField />
+          </Suspense>
+        </Form>
         <div className={styles.actions}>
           <ThemeToggle />
           {/* Session-dependent: streams in; the rest of the header is static. */}

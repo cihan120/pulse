@@ -1,6 +1,6 @@
 # Pulse
 
-Pulse is a social posting app: share short posts and follow what other people are sharing. It's at an early stage. The home feed, post cards, header, theme switching, user menu, post creation, post pages and comments are built. The feed is loaded from a SQLite database (libSQL, via Drizzle ORM), with like, comment and repost counts computed from real rows. Posts you create are saved to the database through a Server Action and appear at the top of the feed right away. Accounts, sign-up and log-in are built in (see [Authentication](#authentication)): anyone can read the feed, and posting needs an account. Signed-in users can like, repost and save posts, comment, and delete their own posts and comments (Server Actions, see [Posts, reactions and comments](#posts-reactions-and-comments)); signed-out visitors who try are sent to log in. Each post has its own page at `/post/<id>` with its comments. Every user has a profile at `/u/<handle>`, and signed-in users can follow each other, edit their name and bio, and read a Following feed (see [Profiles and following](#profiles-and-following)).
+Pulse is a social posting app: share short posts and follow what other people are sharing. It's at an early stage. The home feed, post cards, header, theme switching, user menu, post creation, post pages and comments are built. The feed is loaded from a SQLite database (libSQL, via Drizzle ORM), with like, comment and repost counts computed from real rows. Posts you create are saved to the database through a Server Action and appear at the top of the feed right away. Accounts, sign-up and log-in are built in (see [Authentication](#authentication)): anyone can read the feed, and posting needs an account. Signed-in users can like, repost and save posts, comment, and delete their own posts and comments (Server Actions, see [Posts, reactions and comments](#posts-reactions-and-comments)); signed-out visitors who try are sent to log in. Each post has its own page at `/post/<id>` with its comments. Every user has a profile at `/u/<handle>`, and signed-in users can follow each other, edit their name and bio, and read a Following feed (see [Profiles and following](#profiles-and-following)). Every post list is paged, hashtags have their own pages at `/tag/<tag>`, posts and people can be searched at `/search`, and signed-in users find what they saved at `/saved` (see [Discovery: paging, tags and search](#discovery-paging-tags-and-search)).
 
 Creating a post opens a modal over the current page when you click a Create button, and a full page when `/create` is opened directly or refreshed (intercepting and parallel routes: `src/app/@modal/(.)create` and `src/app/create`).
 
@@ -35,9 +35,9 @@ How it works:
 
 - **Passwords** are hashed with scrypt from `node:crypto` (N=2^15, r=8, p=1, 16-byte random salt) and compared in constant time. Each hash records its own parameters (`scrypt$N=…,r=…,p=…$salt$key`), so the cost can be raised later without invalidating existing hashes. Log-in with an unknown handle still runs a hash, and the error is the same, so neither the message nor the timing reveals which handles exist.
 - **Sessions** are rows in the `sessions` table. The browser gets a random 32-byte token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production); the database stores only its SHA-256 hash. Sessions last 30 days and are extended to a fresh 30 days when used with less than half of that left. An expired session is deleted when it's next used, and all expired rows are cleared whenever someone logs in.
-- **Access checks** run on the server, next to the data: `getCurrentUser()` in `src/server/current-user.ts` reads the session, Server Actions check it before writing, and `/create` redirects to `/login?next=/create` when signed out. The proxy (`src/proxy.ts`) only does cookie-level work: an early redirect for visitors without a session cookie, and renewing the cookie's lifetime.
+- **Access checks** run on the server, next to the data: `getCurrentUser()` in `src/server/current-user.ts` reads the session, Server Actions check it before writing, and `/create`, `/settings` and `/saved` redirect to log-in (e.g. `/login?next=/create`) when signed out. The proxy (`src/proxy.ts`) only does cookie-level work: an early redirect for visitors without a session cookie, and renewing the cookie's lifetime.
 - **Redirects after log-in** follow the `next` parameter only when it's a local path (no `//`, backslashes or other origins).
-- **Rate limits** cover log-in attempts (10 per 5 minutes per IP, including the demo button, and 20 per 15 minutes per handle from any IP), sign-ups (5 per hour per IP), posts and comments (10 per minute per user each), likes, reposts and saves (120 per minute per user, together), deletions (30 per minute per user for posts, and the same for comments), follows and unfollows (60 per minute per user) and profile edits (10 per minute per user). The counters live in memory, so each server instance counts on its own and restarts reset them; a deployment with several instances would use a shared store or the host's rate limiting instead. The IP comes from the last `X-Forwarded-For` entry, which is only trustworthy behind a proxy or host that sets it.
+- **Rate limits** cover log-in attempts (10 per 5 minutes per IP, including the demo button, and 20 per 15 minutes per handle from any IP), sign-ups (5 per hour per IP), posts and comments (10 per minute per user each), likes, reposts and saves (120 per minute per user, together), deletions (30 per minute per user for posts, and the same for comments), follows and unfollows (60 per minute per user), profile edits (10 per minute per user) and loading more posts (120 pages per minute per user, or per IP when signed out). The counters live in memory, so each server instance counts on its own and restarts reset them; a deployment with several instances would use a shared store or the host's rate limiting instead. The IP comes from the last `X-Forwarded-For` entry, which is only trustworthy behind a proxy or host that sets it.
 
 Auth needs no extra environment variables.
 
@@ -72,9 +72,9 @@ User ids never reach the browser: a post carries `isOwn` and a comment carries `
 | Function                                     | Returns                                                                          |
 | -------------------------------------------- | -------------------------------------------------------------------------------- |
 | `getProfile(handle, viewerId)`               | `Profile` (name, handle, bio, join date, counts, `isSelf`, `isFollowing`, `followsYou`) or null |
-| `getUserPosts(handle, viewerId)`             | The user's posts, newest first (same shape and limit as the home feed)           |
+| `getUserPosts(handle, viewerId, cursor?)`    | A page of the user's posts, newest first (paged like the home feed)              |
 | `getFollowers` / `getFollowing(handle, viewerId)` | `UserListItem[]`, most recent first, at most 100                          |
-| `getFollowingFeed(viewerId)`                 | Posts by people the viewer follows, plus their own, newest first (no reposts)    |
+| `getFollowingFeed(viewerId, cursor?)`       | A page of posts by people the viewer follows, plus their own, newest first (no reposts) |
 | `getSuggestedUsers(viewerId, limit = 3)`     | "Who to follow": users the viewer doesn't follow, not themselves, most followed first |
 
 As with posts, user ids never reach the browser: profiles and list rows carry `isSelf` and `isFollowing` instead. Handles are case-insensitive everywhere: `/u/Ada`, `/u/@ada` and `/u/ada` are the same page (with `/u/ada` as its canonical URL), and unknown handles get a not-found page.
@@ -92,9 +92,38 @@ As with posts, user ids never reach the browser: profiles and list rows carry `i
 | Edit bio                  | `users:viewer:<id>`                                  | `users`                   |
 | Edit name                 | Also `posts:viewer:<id>`, since posts show their author's name | Also `posts`     |
 
-**Indexes.** Follower counts and the followers list read `follows_following_id_created_at_idx` (in order, so a popular account's list is never sorted in full); following counts and the Following feed's "who does the viewer follow" use the primary key; profile posts and the Following feed read `posts_author_id_created_at_idx`, one range per author, then merge. Suggestions count every user's followers, which suits a small community; a large one would keep a stored follower count.
+**Indexes.** Follower counts and the followers list read `follows_following_id_created_at_idx` (in order, so a popular account's list is never sorted in full); following counts and the Following feed's "who does the viewer follow" use the primary key; profile posts and the Following feed read `posts_author_id_created_at_id_idx`, one range per author, then merge. Suggestions count every user's followers, which suits a small community; a large one would keep a stored follower count.
 
 **Upgrading an existing database (follows index).** Migration `0003_follows_followers_index` replaces `follows_following_id_idx` with `follows_following_id_created_at_idx`; run `npm run db:migrate`. No data changes.
+
+## Discovery: paging, tags and search
+
+**Paging.** Every post list (For you, Following, a profile, a tag, search results and Saved) is read 20 posts at a time (`POSTS_PAGE_SIZE`) and returns a `PostsPage`: `{ posts: Post[]; nextCursor: string | null }`, with `nextCursor` null on the last page. Pages are keyset-based, not offsets: a cursor is the sort position of the last post on a page, its time and id (base64url of `<ms>.<id>`, opaque to the browser), and the next page is everything strictly after it in (time, id) order, newest first. New or deleted posts between page loads never cause a post to be repeated or skipped. Lists are ordered by when a post was published, except Saved, which is ordered by when it was saved. Each order is a range read on an index ending in (time, id), so no page sorts the whole list (`posts_created_at_idx`, `posts_author_id_created_at_id_idx`, `post_tags_tag_created_at_post_id_idx`, `bookmarks_user_id_created_at_post_id_idx`).
+
+Pages render the first page on the server. The browser loads the ones after it from `GET /api/posts` (`src/app/api/posts/route.ts`), through `fetchPostsPage(source, cursor)` in `src/lib/load-more.ts`:
+
+| Source (`FeedSource`)          | Query string                         | Needs an account |
+| ------------------------------ | ------------------------------------ | ---------------- |
+| `{ kind: "forYou" }`           | `?source=forYou`                     | No               |
+| `{ kind: "following" }`        | `?source=following`                  | Yes              |
+| `{ kind: "user", handle }`     | `?source=user&handle=ada`            | No               |
+| `{ kind: "tag", tag }`         | `?source=tag&tag=design`             | No               |
+| `{ kind: "saved" }`            | `?source=saved`                      | Yes              |
+| `{ kind: "search", q }`        | `?source=search&q=coffee`            | No               |
+
+Each takes an optional `&cursor=…`. The response is a `PostsPage` as JSON (`Cache-Control: private, no-store`), or `{ error }` with 400 `badRequest` (unknown source, a missing, invalid, repeated or unexpected parameter), 400 `badCursor` (a cursor the server didn't issue), 401 `signedOut` or 429 `rateLimited` (with `Retry-After`). This is a Route Handler rather than a Server Action because it's a read: Next.js runs a client's Server Actions one at a time, so loading a page would wait behind (and hold up) likes and saves.
+
+In the browser, `PagedFeed` (`src/components/feed/PagedFeed.tsx`) shows a list: the server's first page, then each page after it as the end of the list comes near (an `IntersectionObserver`), or with the **Load more** button, which is always there for keyboard and screen reader users. Loading shows placeholder posts; a failed load shows what went wrong with **Try again** (or **Log in** if the session ended), and the end of a list says so. Loaded pages are announced ("Loaded 20 more posts."), and when the button was focused, focus moves to the first new post. Posts are deduplicated by id. Loaded posts live in client state, so their likes, reposts and saves are applied there, and a deleted one is dropped. The list starts over only when its source changes. When the server re-renders the first page (after a new post, a like or a save), new posts join at the top and nothing already loaded is dropped: posts pushed off the end of the first page stay where they were, so there's no gap before the pages loaded after it. On Saved, a post you unsave stays where it is, shown as unsaved, until your next visit, so the save can be undone.
+
+**Hashtags.** What counts as a hashtag is decided in one place, `src/lib/post-tokens.ts`, used both to render post text (`#tag` links to `/tag/<tag>`) and to index it, so a word is on a tag page exactly when it shows as a tag link. A tag is `#` followed by up to 50 letters, digits or `_` in any script, with at least one letter, not in the middle of a word (`issue#12`) or a URL. Tags are compared in a normalized form (Unicode NFC, lowercase), so `#Café` and `#CAFÉ` are one tag. `post_tags` holds one row per post and distinct tag, written in the same transaction as the post, with the post's time copied in so a tag page reads newest first straight from the index. `getTagPosts(tag, viewerId, cursor?)` reads it, and `getTrendingTags(limit = 5)` returns `{ period: "week" | "allTime"; tags: { tag, count }[] }`: the most used tags in the last 7 days, or of all time if nothing was tagged that week.
+
+**Search.** `/search?q=…` (the header's search box) looks at the first character: `#design` lists the tag's posts, `@ada` lists people first (up to 10) and then posts with the word, and anything else lists a few people (up to 3) and the posts containing every word. `getSearchResults(q, viewerId)` returns all of that for the page, `searchPosts(q, viewerId, cursor?)` a page of posts, and `searchUsers(q, viewerId, limit)` people whose handle, name or a word of their name starts with `q`. Queries are 1 to 100 characters. The page is rate limited like `GET /api/posts` (120 searches a minute per viewer or IP, counted separately).
+
+Post text is searched with SQLite's FTS5 full-text index (`posts_fts`, created in migration `0005_posts_search` and kept in step with `posts` by triggers), newest first. Matching folds case and accents (`cafe` finds "Café") and treats each word as a prefix (`photo` finds "photography"), except one-letter words, which match whole words only. The words are pulled out of the query and each one is quoted, so nothing typed is read as FTS5 syntax (quotes, `*`, `-`, parentheses, `AND`/`OR`/`NOT`/`NEAR`). People are matched with `LIKE`, with `%` and `_` escaped. Both scan more than a large site would want: deleting a post looks its row up in the search index by scanning it, and people search reads every user. At this size that's fine.
+
+**Caching.** Every paged list is cached per viewer and per cursor, with the same tags as the home feed: `posts` for everyone and `posts:viewer:<id>` for one viewer. The first page is the one pages render; a later page is keyed by its cursor, a fixed position in the list, so a cached later page stays right until a write expires the tags, just like the first. Because tag pages, search results and trending tags all carry `posts`, a new or deleted post shows up in them right away (`updateTag`). Saving or unsaving a post expires the viewer's own `posts:viewer:<id>` tag, so their Saved list is current on the next request, while nobody else's cache is touched. People search is cached like the other user lists (`users` and `users:viewer:<id>`).
+
+**Upgrading an existing database (tags and search).** Migration `0004_discovery` adds `post_tags` and widens two indexes for paging (`posts_author_id_created_at_id_idx`, `bookmarks_user_id_created_at_post_id_idx`). Migration `0005_posts_search` adds the search index and fills it from the existing posts. Hashtags are found with the same code that renders them, so they're filled by a script rather than in SQL: run `npm run db:migrate`, then `npm run db:reindex-tags` (or reset the demo content with `npm run db:setup`). Nothing existing is deleted.
 
 ## Scripts
 
@@ -108,6 +137,7 @@ As with posts, user ids never reach the browser: profiles and list rows carry `i
 | `npm run db:generate` | Generate a migration from schema changes |
 | `npm run db:migrate`  | Apply pending migrations                 |
 | `npm run db:seed`     | Replace all data with the demo content   |
+| `npm run db:reindex-tags` | Rebuild the hashtag index from post text |
 | `npm run db:setup`    | `db:migrate`, then `db:seed`             |
 | `npm run db:studio`   | Browse the database in Drizzle Studio    |
 
@@ -130,17 +160,26 @@ src/
     u/[handle]/        Profile page: profile header and the user's posts, not-found page;
                        followers/ and following/ list who follows whom
     settings/          Settings: edit your name and bio (signed in only)
+    tag/[tag]/         A hashtag's posts
+    search/            Search results for ?q=: people, then posts (a #tag search lists the tag's posts)
+    saved/             The viewer's saved posts, newest save first (signed in only)
+    api/posts/         Route handler: the next page of any post list (GET /api/posts)
     images/posts/[id]/ Route handler serving uploaded post images
     login/, signup/    Log-in and sign-up pages
     not-found.tsx      Page for unknown URLs
   components/
-    header/            Site header: Header, HeaderAccount, Logo, ThemeToggle, UserMenu
+    header/            Site header: Header, SearchField (shows the query on /search),
+                       HeaderAccount, Logo, ThemeToggle, UserMenu
     auth/              Log-in and sign-up pages: AuthCard, LoginForm, SignupForm,
                        DemoLoginForm, AuthField, AuthFormSkeleton
-    feed/              Home feed: Feed, FeedSkeleton, PostCard (also the expanded post on
-                       its page), PostMenu (Copy link, Delete post), PostSkeleton, EmptyFeed
+    feed/              Post lists: Feed, PagedFeed (loads the pages after the first: infinite
+                       scroll and a Load more button), FeedSkeleton, PostCard (also the
+                       expanded post on its page), PostMenu (Copy link, Delete post),
+                       PostSkeleton, EmptyFeed
     post/              Post page: CommentsSection, CommentItem, CommentForm, PostPageSkeleton
-    layout/            ColumnLayout: the main column, and the sidebar column from 1080px
+    layout/            ColumnLayout: the main column, and the sidebar column from 1080px;
+                       Sidebar: Who to follow over trending tags
+    tags/              TrendingTags (sidebar card: this week's most used tags), TrendingSkeleton
     profile/           Profile page: ProfileHeader, ProfileSkeleton
     users/             People: UserRow, UserList, WhoToFollow (sidebar card),
                        SuggestionsBox and LatchedEmptyState (empty states that list
@@ -153,32 +192,42 @@ src/
                        CharacterCounter, NotFoundState, and shared styles: PageCard (the
                        page card and title bar), GhostButton, Tag, Skeleton, Menu
   db/
-    schema.ts          Tables: users, sessions, posts, post_images, likes, reposts,
-                       bookmarks, comments, follows
+    schema.ts          Tables: users, sessions, posts, post_images, post_tags, likes,
+                       reposts, bookmarks, comments, follows (posts_fts, the search
+                       index, is created by migration 0005)
     config.ts          Connection settings (DATABASE_URL, local file fallback)
     client.ts          Creates a Drizzle client
     migrations/        SQL migrations generated by drizzle-kit
     seed.ts            Seed script (npm run db:seed); data in seed-data.ts
-  proxy.ts             Session cookie renewal and an early redirect for /create and /settings
+    post-tags.ts       The post_tags rows for a post (its hashtags)
+    reindex-tags.ts    Rebuilds post_tags from post text (npm run db:reindex-tags)
+  proxy.ts             Session cookie renewal and an early redirect for /create, /settings and /saved
   server/              Server-only code
     db.ts              Shared database connection
     auth/              Passwords (scrypt), database sessions, the session cookie
     current-user.ts    The signed-in user (getCurrentUser, requireCurrentUser)
     auth-actions.ts    Server Actions: signUp, logIn, logInAsDemo, logOut
     rate-limit.ts      In-memory, per-instance rate limiting
-    posts.ts           Feed, Following feed, profile post and post queries, post images, feed cache tags
+    posts.ts           Paged post lists (feed, Following, profile, tag, saved), trending tags,
+                       post queries, post images, feed cache tags
+    cursor.ts          Page cursors: encoding and checking
+    search.ts          Post search (FTS5) and the /search page's results
+    feed-source.ts     Which list GET /api/posts reads, from its query string
     post-actions.ts    Server Actions: createPost, deletePost
     interaction-actions.ts  Server Actions: setLiked, setReposted, setSaved
     comments.ts        Comment queries (getComments, insertComment, deleteCommentAs)
     comment-actions.ts Server Actions: addComment, deleteComment
     post-page.ts       Data for /post/[id] (getPostPageData), 404 for unknown posts
-    users.ts           Profiles, follower lists, suggestions, follows, user cache tags
+    users.ts           Profiles, follower lists, suggestions, people search, follows, user cache tags
     profile-actions.ts Server Actions: setFollowing, updateProfile
     profile-page.ts    Data for /u/[handle] (getProfilePageData), 404 for unknown handles
     ids.ts             Id shape check for ids that come from the client
     sql.ts             Shared query helpers (viewer-dependent boolean columns)
   lib/
-    posts.ts           Post type
+    posts.ts           Post, PostsPage and FeedSource types, page size
+    post-tokens.ts     What counts as a @mention, #hashtag or URL in post text; tag normalizing
+    search.ts          Search query parsing, search and trending result types
+    load-more.ts       Loads the next page of a post list in the browser (fetchPostsPage)
     comments.ts        Comment type
     post-validation.ts Rules for new posts, shared by server and client
     comment-validation.ts  Rules for new comments, shared by server and client
@@ -188,7 +237,7 @@ src/
     auth-validation.ts Sign-up and log-in rules, shared by server and client
     safe-redirect.ts   Keeps the post-login `next` path on this site
     demo-account.ts    Handle of the demo account
-    post-body.tsx      Turns @mentions, #hashtags and URLs in post text into links
+    post-body.tsx      Turns @mentions, #hashtags and URLs in post text into links (rules in post-tokens.ts)
     post-length.ts     Character counting for the post limit
     post-image.ts      Image checks and downscaling for attached images
     draft.ts           Unsent post text kept for the browser session

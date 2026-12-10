@@ -29,6 +29,20 @@
       "when": 1796896815399,
       "tag": "0003_follows_followers_index",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796907888431,
+      "tag": "0004_discovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796907898212,
+      "tag": "0005_posts_search",
+      "breakpoints": true
     }
   ]
 }

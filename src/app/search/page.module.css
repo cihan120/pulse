@@ -1,0 +1,98 @@
+/* ---------- Search results ----------
+   Rows of the page card: an optional link to the tag's page, then People
+   and Posts, each under a heading. */
+
+/* Same type as the sidebar card headings and the Comments heading. */
+.heading {
+  padding: 1rem var(--post-padding-x) 0.25rem;
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* "No posts match …" under People: a line, not a full empty state. */
+.note {
+  padding: 0.5rem var(--post-padding-x) 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* "See all posts with #tag": a row-wide link. */
+.tagLink {
+  display: flex;
+  align-items: center;
+  gap: var(--post-column-gap);
+  min-width: 0;
+  padding: 0.75rem var(--post-padding-x);
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background-color var(--duration-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tagLink:hover {
+    background: var(--surface-hover);
+  }
+
+  .tagLink:hover .tagText {
+    color: var(--accent-text);
+  }
+
+  .tagLink:hover .tagArrow {
+    transform: translateX(2px);
+  }
+}
+
+.tagLink:active {
+  background: var(--surface-muted);
+}
+
+.tagLink:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+/* The avatar's footprint, so the text lines up with the posts below. */
+.tagIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--post-avatar-size);
+  height: var(--post-avatar-size);
+  border-radius: 999px;
+  background: var(--avatar-bg);
+  color: var(--avatar-fg);
+}
+
+.tagText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--duration-fast) ease;
+}
+
+.tagArrow {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform var(--duration) var(--ease-out);
+}
+
+@media (forced-colors: active) {
+  .tagLink:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tagLink:hover .tagArrow {
+    transform: none;
+  }
+}

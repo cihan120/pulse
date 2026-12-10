@@ -19,3 +19,23 @@ export type Post = {
   /** The viewer wrote this post (and may delete it). False when signed out. */
   isOwn: boolean;
 };
+
+/** One page of a post list. `nextCursor` loads the page after it (see
+ *  `fetchPostsPage` in `@/lib/load-more`); null on the last page. */
+export type PostsPage = { posts: Post[]; nextCursor: string | null };
+
+/** Posts per page in every paged list. */
+export const POSTS_PAGE_SIZE = 20;
+
+/**
+ * Which list a page of posts belongs to. Handles and tags are as in their
+ * URLs (case-insensitive; a leading "@" or "#" is fine). "following" and
+ * "saved" need a signed-in viewer.
+ */
+export type FeedSource =
+  | { kind: "forYou" }
+  | { kind: "following" }
+  | { kind: "user"; handle: string }
+  | { kind: "tag"; tag: string }
+  | { kind: "saved" }
+  | { kind: "search"; q: string };

@@ -1,0 +1,5 @@
+/* "Explore For you" in the empty state, as on the Following feed. */
+.explore {
+  composes: button from "../../components/ui/GhostButton.module.css";
+  margin-top: 0.5rem;
+}

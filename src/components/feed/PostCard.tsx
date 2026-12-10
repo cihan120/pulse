@@ -49,7 +49,7 @@ function actionLabel(action: string, count: number, noun: string) {
 
 /* ---------- Reactions ---------- */
 
-type Reactions = Pick<Post, "liked" | "reposted" | "saved">;
+export type Reactions = Pick<Post, "liked" | "reposted" | "saved">;
 type Reaction = keyof Reactions;
 
 const REACTION_ACTIONS: Record<
@@ -187,6 +187,10 @@ type PostCardProps = {
   /** Called once the viewer has deleted this post (feed variant; the
    *  detail variant goes back to the feed). */
   onDeleted?: () => void;
+  /** Called once a like, repost or save has been stored. A post the
+   *  server page doesn't re-render (one loaded with "Load more") keeps its
+   *  new state through this; see PagedFeed. */
+  onReacted?: (change: Partial<Reactions>) => void;
 };
 
 export default function PostCard({
@@ -196,6 +200,7 @@ export default function PostCard({
   signedIn = false,
   variant = "feed",
   onDeleted,
+  onReacted,
 }: PostCardProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -273,7 +278,10 @@ export default function PostCard({
       } catch {
         result = null;
       }
-      if (result?.ok) return;
+      if (result?.ok) {
+        if (onReacted) startTransition(() => onReacted({ [reaction]: next }));
+        return;
+      }
       if (result?.error === "signedOut") {
         goToLogin();
         return;

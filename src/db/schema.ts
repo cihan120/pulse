@@ -84,8 +84,12 @@ export const posts = sqliteTable(
   (table) => [
     // Home feed: newest first, id as a stable tiebreaker.
     index("posts_created_at_idx").on(table.createdAt, table.id),
-    // Profile and following feeds.
-    index("posts_author_id_created_at_idx").on(table.authorId, table.createdAt),
+    // Profile and following feeds, newest first with the same tiebreaker.
+    index("posts_author_id_created_at_id_idx").on(
+      table.authorId,
+      table.createdAt,
+      table.id,
+    ),
     // An image has all four fields, or none.
     check(
       "posts_image_complete",
@@ -105,6 +109,31 @@ export const postImages = sqliteTable("post_images", {
   mime: text("mime").notNull(),
   bytes: blob("bytes", { mode: "buffer" }).notNull(),
 });
+
+/** Hashtags used in a post, one row per distinct tag (normalized, see
+ *  src/lib/post-tokens.ts), written with the post. created_at is the
+ *  post's, copied so a tag page reads newest first straight from the
+ *  index. Posts are never edited, so it can't drift. Full-text search
+ *  lives in the posts_fts virtual table (migration 0004), kept in sync by
+ *  triggers and not modelled here. */
+export const postTags = sqliteTable(
+  "post_tags",
+  {
+    postId: postRef(),
+    tag: text("tag").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    // Covers the cascade from posts and a post's own tags.
+    primaryKey({ columns: [table.postId, table.tag] }),
+    // A tag's posts, newest first; also scanned for trending tags.
+    index("post_tags_tag_created_at_post_id_idx").on(
+      table.tag,
+      table.createdAt,
+      table.postId,
+    ),
+  ],
+);
 
 /* ---------- Reactions ----------
    One row per user and post. The primary key covers lookups by user;
@@ -148,8 +177,12 @@ export const bookmarks = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.userId, table.postId] }),
     index("bookmarks_post_id_idx").on(table.postId),
-    // A user's saved posts, most recently saved first.
-    index("bookmarks_user_id_created_at_idx").on(table.userId, table.createdAt),
+    // A user's saved posts, most recently saved first (post id breaks ties).
+    index("bookmarks_user_id_created_at_post_id_idx").on(
+      table.userId,
+      table.createdAt,
+      table.postId,
+    ),
   ],
 );
 

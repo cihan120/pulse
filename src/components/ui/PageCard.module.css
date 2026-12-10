@@ -66,6 +66,16 @@ a.back:active {
   font-weight: 700;
 }
 
+/* A one-line title that may be long (a tag, a search): cut with an
+   ellipsis instead of widening the bar. */
+.titleClipped {
+  composes: title;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Two-line title: a name over a muted detail (post count, handle). */
 .titleBlock {
   display: grid;

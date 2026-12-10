@@ -5,6 +5,7 @@
 
 import { loadEnvConfig } from "@next/env";
 import { createDb } from "@/db/client";
+import { postTagRows } from "@/db/post-tags";
 import {
   bookmarks,
   comments,
@@ -12,6 +13,7 @@ import {
   likes,
   postImages,
   posts,
+  postTags,
   reposts,
   sessions,
   users,
@@ -66,6 +68,7 @@ async function seed() {
   }));
 
   const postRows: (typeof posts.$inferInsert)[] = [];
+  const tagRows: (typeof postTags.$inferInsert)[] = [];
   const likeRows: (typeof likes.$inferInsert)[] = [];
   const repostRows: (typeof reposts.$inferInsert)[] = [];
   const bookmarkRows: (typeof bookmarks.$inferInsert)[] = [];
@@ -84,6 +87,7 @@ async function seed() {
       imageHeight: post.image?.height,
       createdAt,
     });
+    tagRows.push(...postTagRows({ id, body: post.body, createdAt }));
 
     const reactions = (handles: string[] = []) =>
       handles.map((handle, index) => ({
@@ -113,19 +117,22 @@ async function seed() {
 
   // One batch is one transaction: the reset and the inserts land together.
   // Deleting users cascades to everything else; the explicit deletes keep
-  // the reset independent of the foreign key setting.
+  // the reset independent of the foreign key setting. The search index
+  // (posts_fts) follows posts through its triggers.
   await db.batch([
     db.delete(follows),
     db.delete(comments),
     db.delete(bookmarks),
     db.delete(reposts),
     db.delete(likes),
+    db.delete(postTags),
     db.delete(postImages),
     db.delete(posts),
     db.delete(sessions),
     db.delete(users),
     db.insert(users).values(userRows),
     db.insert(posts).values(postRows),
+    db.insert(postTags).values(tagRows),
     db.insert(likes).values(likeRows),
     db.insert(reposts).values(repostRows),
     db.insert(bookmarks).values(bookmarkRows),
@@ -134,7 +141,8 @@ async function seed() {
   ]);
 
   console.log(
-    `Seeded ${userRows.length} users, ${postRows.length} posts, ${likeRows.length} likes, ` +
+    `Seeded ${userRows.length} users, ${postRows.length} posts, ${tagRows.length} post tags, ` +
+      `${likeRows.length} likes, ` +
       `${repostRows.length} reposts, ${bookmarkRows.length} bookmarks, ` +
       `${commentRows.length} comments and ${followRows.length} follows.`,
   );

@@ -1,0 +1,58 @@
+/* ---------- The end of a paged list ----------
+   The last row of the feed's frame: "Load more" (a ghost pill), its
+   loading and error states, or the end-of-list note. */
+
+.footer {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem var(--post-padding-x) 1.5rem;
+  text-align: center;
+}
+
+.button {
+  composes: button from "../ui/GhostButton.module.css";
+  min-width: 8.5rem;
+}
+
+/* Loading: looks busy, stays focusable (aria-disabled, not disabled). */
+.button[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: progress;
+}
+
+.spinner {
+  flex-shrink: 0;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error {
+  max-width: 26rem;
+  text-wrap: balance;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.end {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* Programmatic focus target (the end of a list loaded from the keyboard). */
+.end:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

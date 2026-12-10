@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import EmptyFeed from "@/components/feed/EmptyFeed";
-import PostCard from "@/components/feed/PostCard";
+import PostCard, { type Reactions } from "@/components/feed/PostCard";
 import {
   clearHighlightedPost,
   getHighlightedPostId,
@@ -30,6 +30,13 @@ type FeedProps = {
   bare?: boolean;
   /** Shown when there are no posts (defaults to EmptyFeed). */
   empty?: ReactNode;
+  /** Rows after the posts, inside the list's frame (e.g. "Load more"). */
+  footer?: ReactNode;
+  /** The viewer deleted a post (it leaves the server data on the next
+   *  render; a list kept on the client removes it itself). */
+  onPostDeleted?: (id: string) => void;
+  /** A like, repost or save was stored (see PostCard's onReacted). */
+  onPostReacted?: (id: string, change: Partial<Reactions>) => void;
 };
 
 /**
@@ -41,6 +48,9 @@ export default function Feed({
   signedIn,
   bare = false,
   empty = <EmptyFeed />,
+  footer,
+  onPostDeleted: onDeleted,
+  onPostReacted,
 }: FeedProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const highlightedId = useSyncExternalStore(
@@ -83,6 +93,7 @@ export default function Feed({
         (candidate): candidate is string => candidate !== undefined,
       ),
     };
+    onDeleted?.(id);
     // Usually the post is still here (the re-render commits after this);
     // if it has already gone, move focus now.
     focusAfterDelete();
@@ -134,9 +145,13 @@ export default function Feed({
             isNew={post.id === highlightedId}
             signedIn={signedIn}
             onDeleted={() => onPostDeleted(post.id)}
+            onReacted={
+              onPostReacted && ((change) => onPostReacted(post.id, change))
+            }
           />
         ))
       )}
+      {footer}
     </section>
   );
 }

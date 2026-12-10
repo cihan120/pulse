@@ -3,12 +3,12 @@ import Link from "next/link";
 import { ArrowLeft, UserPlus, Users } from "lucide-react";
 import EmptyFeed from "@/components/feed/EmptyFeed";
 import ColumnLayout from "@/components/layout/ColumnLayout";
+import Sidebar from "@/components/layout/Sidebar";
 import TabNav from "@/components/ui/TabNav";
 import LatchedEmptyState from "@/components/users/LatchedEmptyState";
 import SuggestionsBox from "@/components/users/SuggestionsBox";
 import UserList from "@/components/users/UserList";
 import UserListSkeleton from "@/components/users/UserListSkeleton";
-import WhoToFollow from "@/components/users/WhoToFollow";
 import { getCurrentUser } from "@/server/current-user";
 import { getProfilePageData } from "@/server/profile-page";
 import {
@@ -238,7 +238,7 @@ export default function ConnectionsPage({ params, kind }: ConnectionsProps) {
   return (
     <ColumnLayout
       aside={
-        <WhoToFollow
+        <Sidebar
           hideWhen={() => listsSuggestions({ params, kind })}
           excludeHandle={() => listOwner(params)}
         />

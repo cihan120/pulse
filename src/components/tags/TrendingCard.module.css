@@ -1,0 +1,66 @@
+/* Rows in the sidebar card (WhoToFollow.module.css): a tag over its post
+   count, the whole row a link. */
+
+.list {
+  list-style: none;
+  padding-bottom: 0.5rem;
+}
+
+.link {
+  display: grid;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  transition: background-color var(--duration-fast) ease;
+}
+
+/* Rounded to the card's frame, like the last suggestion row. */
+.list > :last-child .link {
+  border-bottom-left-radius: calc(1rem - 1px);
+  border-bottom-right-radius: calc(1rem - 1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    background: var(--surface-hover);
+  }
+
+  .link:hover .tag {
+    color: var(--accent-text);
+  }
+}
+
+.link:active {
+  background: var(--surface-muted);
+}
+
+/* Inset, like the tabs: the card doesn't clip, but neighbours would
+   cover an outer ring. */
+.link:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+.tag {
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--duration-fast) ease;
+}
+
+.count {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .link:focus-visible {
+    outline-color: Highlight;
+  }
+}

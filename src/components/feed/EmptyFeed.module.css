@@ -16,7 +16,11 @@
   color: var(--avatar-fg);
 }
 
+/* Titles and text can quote what the viewer typed (a search): long words
+   wrap instead of widening the page. */
 .title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   color: var(--foreground);
   font-size: 1.125rem;
   line-height: 1.35;
@@ -25,6 +29,7 @@
 
 .text {
   max-width: 22rem;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-size: 0.9375rem;
   line-height: 1.5;
