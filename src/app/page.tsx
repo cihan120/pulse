@@ -15,10 +15,15 @@ async function HomeFeed({ searchParams }: { searchParams: SearchParams }) {
 
   // Dev/demo switches: ?state=loading and ?state=empty.
   if (state === "loading") return <FeedSkeleton />;
-  if (state === "empty") return <Feed posts={[]} />;
+  if (state === "empty") return <Feed posts={[]} signedIn={false} />;
 
   const viewer = await getCurrentUser();
-  return <Feed posts={await getFeedPosts(viewer?.id ?? null)} />;
+  return (
+    <Feed
+      posts={await getFeedPosts(viewer?.id ?? null)}
+      signedIn={viewer !== null}
+    />
+  );
 }
 
 export default function Home({ searchParams }: PageProps<"/">) {

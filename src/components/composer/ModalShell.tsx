@@ -12,7 +12,6 @@ import { useRouter } from "next/navigation";
 import Composer, { type ComposerHandle } from "@/components/composer/Composer";
 import type { UserSummary } from "@/lib/users";
 import { highlightPost } from "@/lib/new-post-highlight";
-import type { Post } from "@/lib/posts";
 import { useResetOnHide } from "@/lib/use-reset-on-hide";
 import styles from "./ModalShell.module.css";
 
@@ -103,8 +102,8 @@ export default function ModalShell({ user }: { user: UserSummary }) {
     );
   }
 
-  function onPosted(post: Post) {
-    close(() => highlightAfterBack(post.id));
+  function onPosted(postId: string) {
+    close(() => highlightAfterBack(postId));
   }
 
   // Esc: always handled by the composer (dirty check / hide the confirm bar).

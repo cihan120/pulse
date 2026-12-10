@@ -1,0 +1,208 @@
+/* A comment: small avatar, the PostCard meta row, the text, and a delete
+   button for comments the viewer may remove. */
+
+.comment {
+  /* Bleeds to the section edges, so the new-comment tint spans the row. */
+  margin-inline: calc(-1 * var(--post-padding-x));
+  padding: 0.75rem var(--post-padding-x);
+}
+
+/* Just added: the same one-time brand tint as a just-published post. */
+.comment[data-new] {
+  animation: new-comment 1200ms var(--ease-out) 200ms backwards;
+}
+
+@keyframes new-comment {
+  from {
+    background-color: color-mix(in srgb, var(--brand-purple) 8%, var(--background));
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  column-gap: 0.625rem;
+  align-items: start;
+}
+
+.avatarLink {
+  display: flex;
+  border-radius: 999px;
+}
+
+.content {
+  min-width: 0;
+}
+
+/* ---------- Meta row (as in PostCard, one step smaller) ---------- */
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.name {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 4px;
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.handle {
+  flex-shrink: 2;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.dot,
+.time {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.name:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: -2px;
+}
+
+/* ---------- Body ---------- */
+
+.body {
+  margin-top: 0.125rem;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--accent-text);
+  font-weight: 500;
+  text-decoration: underline 1px
+    color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: 2px;
+}
+
+/* ---------- Delete: like PostCard's More, 2rem circle in a 2.5rem hit area ---------- */
+
+.delete {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.625rem -0.5rem -0.5rem 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--duration) var(--ease-out);
+}
+
+.delete::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 999px;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+.delete svg {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .delete:hover {
+    color: var(--danger);
+  }
+
+  .delete:hover::before {
+    background-color: color-mix(in srgb, var(--danger) 10%, transparent);
+  }
+}
+
+.delete:active::before {
+  transition-duration: var(--duration-press);
+  transform: scale(0.94);
+  background-color: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+
+.delete:focus-visible {
+  outline: none;
+}
+
+.delete:focus-visible::before {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+@media (pointer: coarse) {
+  .delete {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .name:focus-visible,
+  .link:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .delete:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delete,
+  .delete::before {
+    transition:
+      color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease;
+  }
+
+  .delete:active::before {
+    transform: none;
+  }
+}

@@ -1,0 +1,140 @@
+/* Mirrors PostCard's detail variant and CommentsSection (shared --post-*
+   tokens), so little shifts when the post arrives. */
+
+.post {
+  padding: 1rem var(--post-padding-x) 0.5rem;
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: var(--post-column-gap);
+}
+
+.avatar,
+.commentAvatar,
+.bar {
+  background: var(--skeleton);
+  animation: pulse 1.6s ease-in-out infinite alternate;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: var(--post-avatar-size);
+  height: var(--post-avatar-size);
+  border-radius: 999px;
+}
+
+.bar {
+  height: 0.75rem;
+  border-radius: 999px;
+}
+
+.identity {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.name {
+  width: 8rem;
+}
+
+.handle {
+  width: 5rem;
+}
+
+.body {
+  display: grid;
+  gap: 0.875rem;
+  margin-top: 1.25rem;
+}
+
+.body .bar {
+  height: 0.875rem;
+}
+
+.body .bar:nth-child(1) {
+  width: 100%;
+}
+
+.body .bar:nth-child(2) {
+  width: 94%;
+}
+
+.body .bar:nth-child(3) {
+  width: 62%;
+}
+
+.time {
+  width: 9rem;
+  margin-top: 1.375rem;
+}
+
+.actions {
+  display: flex;
+  gap: 2rem;
+  margin-top: 1.25rem;
+  padding: 1.125rem 0 0.875rem;
+  border-top: 1px solid var(--border);
+}
+
+.action {
+  width: 2.5rem;
+}
+
+/* ---------- Comments ---------- */
+
+.comments {
+  padding: 1.25rem var(--post-padding-x) 1rem;
+}
+
+.heading {
+  width: 6.5rem;
+  height: 1rem;
+}
+
+.comment {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+.commentAvatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+}
+
+.commentLines {
+  display: grid;
+  gap: 0.625rem;
+  padding-top: 0.25rem;
+}
+
+.commentMeta {
+  width: 9rem;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 479px) {
+  .actions {
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar,
+  .commentAvatar,
+  .bar {
+    animation: none;
+  }
+}

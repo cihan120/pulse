@@ -17,11 +17,17 @@ const HIGHLIGHT_MS = 1400;
 /** How long a highlight waits for its post to arrive from the server. */
 const HIGHLIGHT_WAIT_MS = 5000;
 
+type FeedProps = {
+  posts: Post[];
+  /** There's a viewer; signed-out reactions go to log-in. */
+  signedIn: boolean;
+};
+
 /**
  * The server posts, newest first. A post that was just published gets a
  * one-time tint (see new-post-highlight.ts).
  */
-export default function Feed({ posts }: { posts: Post[] }) {
+export default function Feed({ posts, signedIn }: FeedProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const highlightedId = useSyncExternalStore(
     subscribeHighlightedPost,
@@ -32,6 +38,45 @@ export default function Feed({ posts }: { posts: Post[] }) {
   const highlightShown =
     highlightedId !== null && posts.some((post) => post.id === highlightedId);
   const firstImageId = posts.find((post) => post.image)?.id;
+  /** Set when the viewer deletes a post: where focus goes once it's gone. */
+  const focusAfterDeleteRef = useRef<{
+    deletedId: string;
+    /** The next post, then the previous one. */
+    candidates: string[];
+  } | null>(null);
+
+  /** Focus a neighbouring post's timestamp link (the feed itself if it's
+   *  now empty), once the deleted post has left the page. Runs after the
+   *  commit, when its confirmation dialog has closed and the page is no
+   *  longer inert. */
+  function focusAfterDelete() {
+    const pending = focusAfterDeleteRef.current;
+    const section = sectionRef.current;
+    if (!pending || !section) return;
+    if (section.querySelector(`a[href="/post/${pending.deletedId}"]`)) return;
+    focusAfterDeleteRef.current = null;
+    const target = pending.candidates
+      .map((id) => section.querySelector<HTMLElement>(`a[href="/post/${id}"]`))
+      .find(Boolean);
+    (target ?? section).focus();
+  }
+
+  function onPostDeleted(id: string) {
+    const index = posts.findIndex((post) => post.id === id);
+    focusAfterDeleteRef.current = {
+      deletedId: id,
+      candidates: [posts[index + 1]?.id, posts[index - 1]?.id].filter(
+        (candidate): candidate is string => candidate !== undefined,
+      ),
+    };
+    // Usually the post is still here (the re-render commits after this);
+    // if it has already gone, move focus now.
+    focusAfterDelete();
+  }
+
+  useEffect(() => {
+    focusAfterDelete();
+  }, [posts]);
 
   // A post was just published: once it's in the feed, bring it into view if
   // it's off-screen, then clear the one-time highlight after its tint has
@@ -57,7 +102,13 @@ export default function Feed({ posts }: { posts: Post[] }) {
   }, [highlightedId, highlightShown]);
 
   return (
-    <section ref={sectionRef} className={styles.feed} aria-label="Posts">
+    <section
+      ref={sectionRef}
+      className={styles.feed}
+      aria-label="Posts"
+      // Focus target after deleting the last remaining post.
+      tabIndex={-1}
+    >
       {posts.length === 0 ? (
         <EmptyFeed />
       ) : (
@@ -67,6 +118,8 @@ export default function Feed({ posts }: { posts: Post[] }) {
             post={post}
             eagerImage={post.id === firstImageId}
             isNew={post.id === highlightedId}
+            signedIn={signedIn}
+            onDeleted={() => onPostDeleted(post.id)}
           />
         ))
       )}

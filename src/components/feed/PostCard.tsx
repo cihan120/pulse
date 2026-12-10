@@ -1,21 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  startTransition,
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bookmark,
   Heart,
   MessageCircle,
-  MoreHorizontal,
   Repeat2,
   type LucideIcon,
 } from "lucide-react";
+import PostMenu from "@/components/feed/PostMenu";
 import Avatar from "@/components/ui/Avatar";
+import FullTime from "@/components/ui/FullTime";
 import RelativeTime from "@/components/ui/RelativeTime";
+import { announce } from "@/lib/announce";
 import { renderPostBody } from "@/lib/post-body";
 import type { Post } from "@/lib/posts";
+import { loginPath } from "@/lib/safe-redirect";
+import {
+  setLiked,
+  setReposted,
+  setSaved,
+  type InteractionResult,
+} from "@/server/interaction-actions";
 import styles from "./PostCard.module.css";
 
 /* ---------- Helpers ---------- */
@@ -29,6 +45,43 @@ const compactNumber = new Intl.NumberFormat("en", {
 function actionLabel(action: string, count: number, noun: string) {
   if (count <= 0) return action;
   return `${action}, ${count.toLocaleString("en")} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/* ---------- Reactions ---------- */
+
+type Reactions = Pick<Post, "liked" | "reposted" | "saved">;
+type Reaction = keyof Reactions;
+
+const REACTION_ACTIONS: Record<
+  Reaction,
+  (postId: string, on: boolean) => Promise<InteractionResult>
+> = {
+  liked: setLiked,
+  reposted: setReposted,
+  saved: setSaved,
+};
+
+/** Announced when a toggle fails, by reaction and direction. */
+const REACTION_FAILURES: Record<Reaction, { on: string; off: string }> = {
+  liked: { on: "Couldn't like the post.", off: "Couldn't remove your like." },
+  reposted: { on: "Couldn't repost.", off: "Couldn't undo your repost." },
+  saved: {
+    on: "Couldn't save the post.",
+    off: "Couldn't remove the post from your saved posts.",
+  },
+};
+
+function reactionFailure(
+  reaction: Reaction,
+  on: boolean,
+  error: "notFound" | "rateLimited" | null,
+) {
+  if (error === "notFound") return "This post is no longer available.";
+  if (error === "rateLimited") {
+    return "You're doing that too fast. Wait a moment and try again.";
+  }
+  const { on: onText, off: offText } = REACTION_FAILURES[reaction];
+  return `${on ? onText : offText} Try again.`;
 }
 
 /* ---------- Actions ---------- */
@@ -123,32 +176,59 @@ type PostCardProps = {
   eagerImage?: boolean;
   /** Just published by the user: tint the card once. */
   isNew?: boolean;
+  /** There's a viewer. When false, reacting or commenting goes to log-in. */
+  signedIn?: boolean;
+  /**
+   * "feed": clamped body, the whole card opens the post. "detail": the
+   * post's own page: full text, larger type, full timestamp, not clickable
+   * as a whole; deleting it goes back to the feed.
+   */
+  variant?: "feed" | "detail";
+  /** Called once the viewer has deleted this post (feed variant; the
+   *  detail variant goes back to the feed). */
+  onDeleted?: () => void;
 };
 
 export default function PostCard({
   post,
   eagerImage = false,
   isNew = false,
+  signedIn = false,
+  variant = "feed",
+  onDeleted,
 }: PostCardProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { id, author, counts } = post;
+  const detail = variant === "detail";
 
-  const [liked, setLiked] = useState(post.liked);
-  const [reposted, setReposted] = useState(post.reposted);
-  const [saved, setSaved] = useState(post.saved);
+  // Shown in place of the server values while a toggle is in flight. When
+  // the action's re-rendered page arrives with fresh props, these fall back
+  // to them; on a failure (no re-render), they fall back to the old ones.
+  const [reactions, setOptimisticReactions] = useOptimistic<
+    Reactions,
+    Partial<Reactions>
+  >(
+    { liked: post.liked, reposted: post.reposted, saved: post.saved },
+    (current, change) => ({ ...current, ...change }),
+  );
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const bodyRef = useRef<HTMLParagraphElement>(null);
 
-  // Optimistic counts: adjust the server count by the local toggle.
-  const likes = counts.likes + Number(liked) - Number(post.liked);
-  const reposts = counts.reposts + Number(reposted) - Number(post.reposted);
+  // Optimistic counts: the server count adjusted by the pending toggle. Both
+  // come from the same props, so a fresh render never counts a toggle twice.
+  const likes = counts.likes + Number(reactions.liked) - Number(post.liked);
+  const reposts =
+    counts.reposts + Number(reactions.reposted) - Number(post.reposted);
 
   const nameId = `post-${id}-name`;
   const timeId = `post-${id}-time`;
   const bodyId = `post-${id}-body`;
   const postHref = `/post/${id}`;
+  const commentsHref = `${postHref}#comments`;
   const profileHref = `/u/${author.handle}`;
+  const clamped = !detail && !expanded;
 
   // Show "Show more" only when the clamped body actually overflows. Measured
   // after mount, whenever the box resizes (viewport width) and once web fonts
@@ -172,8 +252,42 @@ export default function PostCard({
     };
   }, []);
 
+  function goToLogin() {
+    router.push(loginPath(pathname));
+  }
+
+  // Rapid toggles each start their own transition; the last one decides
+  // the optimistic value, and Server Actions run one at a time in order, so
+  // the final server state matches the last click.
+  function toggle(reaction: Reaction) {
+    if (!signedIn) {
+      goToLogin();
+      return;
+    }
+    const next = !reactions[reaction];
+    startTransition(async () => {
+      setOptimisticReactions({ [reaction]: next });
+      let result: InteractionResult | null;
+      try {
+        result = await REACTION_ACTIONS[reaction](id, next);
+      } catch {
+        result = null;
+      }
+      if (result?.ok) return;
+      if (result?.error === "signedOut") {
+        goToLogin();
+        return;
+      }
+      announce(reactionFailure(reaction, next, result?.error ?? null));
+    });
+  }
+
   function isFromInteractive(target: EventTarget) {
-    return target instanceof Element && target.closest("a, button") !== null;
+    // The menu panel and the delete dialog render inside the card.
+    return (
+      target instanceof Element &&
+      target.closest("a, button, [role='menu'], dialog") !== null
+    );
   }
 
   function openInNewTab() {
@@ -197,13 +311,22 @@ export default function PostCard({
     openInNewTab();
   }
 
+  const name = (
+    <h2 className={styles.name} id={nameId}>
+      <Link href={profileHref} className={styles.nameLink}>
+        {author.name}
+      </Link>
+    </h2>
+  );
+  const handle = <span className={styles.handle}>@{author.handle}</span>;
+
   return (
     <article
-      className={styles.post}
+      className={`${styles.post} ${detail ? styles.detail : ""}`}
       aria-labelledby={`${nameId} ${timeId}`}
       data-new={isNew || undefined}
-      onClick={onClick}
-      onAuxClick={onAuxClick}
+      onClick={detail ? undefined : onClick}
+      onAuxClick={detail ? undefined : onAuxClick}
     >
       <Link
         href={profileHref}
@@ -216,37 +339,41 @@ export default function PostCard({
 
       <div className={styles.content}>
         <header className={styles.meta}>
-          <h2 className={styles.name} id={nameId}>
-            <Link href={profileHref} className={styles.nameLink}>
-              {author.name}
-            </Link>
-          </h2>
-          <span className={styles.handle}>@{author.handle}</span>
-          <span className={styles.dot} aria-hidden="true">
-            ·
-          </span>
-          <Link href={postHref} className={styles.timeLink}>
-            <RelativeTime id={timeId} dateTime={post.createdAt} />
-          </Link>
-          {/* Menu not built yet; aria-haspopup is added once it exists. */}
-          <button
-            type="button"
-            className={styles.more}
-            aria-label={`More options for ${author.name}'s post`}
-          >
-            <MoreHorizontal size={18} aria-hidden="true" />
-          </button>
+          {detail ? (
+            <div className={styles.identity}>
+              {name}
+              {handle}
+            </div>
+          ) : (
+            <>
+              {name}
+              {handle}
+              <span className={styles.dot} aria-hidden="true">
+                ·
+              </span>
+              <Link href={postHref} className={styles.timeLink}>
+                <RelativeTime id={timeId} dateTime={post.createdAt} />
+              </Link>
+            </>
+          )}
+          <PostMenu
+            postId={id}
+            authorName={author.name}
+            isOwn={post.isOwn}
+            // On its own page the post is gone: back to the feed.
+            onDeleted={detail ? () => router.replace("/") : onDeleted}
+          />
         </header>
 
         <p
           ref={bodyRef}
           id={bodyId}
-          className={`${styles.body} ${expanded ? "" : styles.clamped}`}
+          className={`${styles.body} ${clamped ? styles.clamped : ""}`}
         >
           {renderPostBody(post.body, styles.link)}
         </p>
 
-        {(overflows || expanded) && (
+        {!detail && (overflows || expanded) && (
           <button
             type="button"
             className={styles.showMore}
@@ -260,17 +387,24 @@ export default function PostCard({
 
         {post.image && <PostMedia image={post.image} eager={eagerImage} />}
 
+        {detail && (
+          <p className={styles.timestamp}>
+            <FullTime id={timeId} dateTime={post.createdAt} />
+          </p>
+        )}
+
         <div className={styles.actions} role="group" aria-label="Post actions">
           <ToggleAction
             variant="like"
             icon={Heart}
             label={actionLabel("Like", likes, "like")}
-            pressed={liked}
+            pressed={reactions.liked}
             count={likes}
-            onToggle={() => setLiked((value) => !value)}
+            onToggle={() => toggle("liked")}
           />
           <Link
-            href={`${postHref}#comments`}
+            // Signed out: log in first, then land on the comments.
+            href={signedIn ? commentsHref : loginPath(commentsHref)}
             className={`${styles.action} ${styles.comment} ${counts.comments > 0 ? "" : styles.iconOnly}`}
             aria-label={actionLabel("Comment", counts.comments, "comment")}
           >
@@ -290,16 +424,16 @@ export default function PostCard({
             variant="repost"
             icon={Repeat2}
             label={actionLabel("Repost", reposts, "repost")}
-            pressed={reposted}
+            pressed={reactions.reposted}
             count={reposts}
-            onToggle={() => setReposted((value) => !value)}
+            onToggle={() => toggle("reposted")}
           />
           <ToggleAction
             variant="save"
             icon={Bookmark}
             label="Save"
-            pressed={saved}
-            onToggle={() => setSaved((value) => !value)}
+            pressed={reactions.saved}
+            onToggle={() => toggle("saved")}
           />
         </div>
       </div>

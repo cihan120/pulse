@@ -19,6 +19,11 @@ import { flushSync } from "react-dom";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, ImagePlus, Loader2, X } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
+import CharacterCounter, {
+  charactersLeft,
+  limitLevel,
+  type LimitLevel,
+} from "@/components/ui/CharacterCounter";
 import { announce } from "@/lib/announce";
 import { clearDraft, readDraft, saveDraft } from "@/lib/draft";
 import {
@@ -33,7 +38,6 @@ import {
   type NewPost,
   type NewPostError,
 } from "@/lib/post-validation";
-import type { Post } from "@/lib/posts";
 import { loginPath } from "@/lib/safe-redirect";
 import type { UserSummary } from "@/lib/users";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -42,14 +46,8 @@ import styles from "./Composer.module.css";
 
 /* ---------- Constants and copy ---------- */
 
-/** Counter ring shows from here; the remaining number from NEAR_LIMIT. */
-const RING_FROM = 400;
-const NEAR_LIMIT = 480;
 /** Only show "Posting…" if saving takes longer than this. */
 const PENDING_DELAY_MS = 150;
-
-const RING_RADIUS = 8;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 const IMAGE_ERRORS: Record<ImageProblem, string> = {
   tooLarge: "This image is over 5 MB. Choose a smaller one.",
@@ -86,33 +84,6 @@ const SUBMIT_ERRORS: Record<SubmitProblem, ReactNode> = {
 
 /* ---------- Helpers ---------- */
 
-type CounterLevel = "hidden" | "ring" | "near" | "over";
-
-function counterLevel(count: number): CounterLevel {
-  if (count > POST_MAX_LENGTH) return "over";
-  if (count >= NEAR_LIMIT) return "near";
-  if (count >= RING_FROM) return "ring";
-  return "hidden";
-}
-
-/** Thresholds that get a screen reader announcement when crossed. */
-type LimitLevel = "none" | "near" | "limit" | "over";
-
-function limitLevel(count: number): LimitLevel {
-  if (count > POST_MAX_LENGTH) return "over";
-  if (count === POST_MAX_LENGTH) return "limit";
-  if (count >= NEAR_LIMIT) return "near";
-  return "none";
-}
-
-function charactersLeft(count: number) {
-  const left = POST_MAX_LENGTH - count;
-  if (left < 0) {
-    return `${-left} character${left === -1 ? "" : "s"} over the limit`;
-  }
-  return `${left} character${left === 1 ? "" : "s"} left`;
-}
-
 function supportsFieldSizing() {
   return typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
 }
@@ -143,8 +114,8 @@ type ComposerProps = {
   titleId: string;
   /** Close the composer. Called once closing is confirmed (or the draft is clean). */
   onDismiss: () => void;
-  /** Called after the post has been published, with the post as saved. */
-  onPosted: (post: Post) => void;
+  /** Called after the post has been published, with its id. */
+  onPosted: (postId: string) => void;
   /** Restore unsent text from sessionStorage. Must be false while hydrating. */
   restoreDraft?: boolean;
   ref?: Ref<ComposerHandle>;
@@ -204,7 +175,6 @@ export default function Composer({
 
   const count = postLength(text);
   const lastLimitLevelRef = useRef<LimitLevel>(limitLevel(count));
-  const level = counterLevel(count);
   const hasText = text.trim() !== "";
   const overLimit = count > POST_MAX_LENGTH;
   const canPost = hasText && !overLimit && !pending;
@@ -447,7 +417,7 @@ export default function Composer({
       clearDraft();
       announce("Post published.");
       // Stays pending: the shell closes the composer now.
-      onPosted(result.post);
+      onPosted(result.id);
     } catch {
       fail("generic");
     } finally {
@@ -458,7 +428,6 @@ export default function Composer({
   /* ---------- Render ---------- */
 
   const Title = variant === "modal" ? "h2" : "h1";
-  const ringProgress = Math.min(count / POST_MAX_LENGTH, 1);
 
   return (
     <form
@@ -655,43 +624,7 @@ export default function Composer({
               aria-hidden="true"
               onChange={onFileChange}
             />
-            <span
-              className={styles.counter}
-              data-level={level}
-              aria-hidden="true"
-            >
-              <svg
-                className={styles.ring}
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-              >
-                <circle
-                  className={styles.ringTrack}
-                  cx="10"
-                  cy="10"
-                  r={RING_RADIUS}
-                  fill="none"
-                  strokeWidth="2.5"
-                />
-                <circle
-                  className={styles.ringArc}
-                  cx="10"
-                  cy="10"
-                  r={RING_RADIUS}
-                  fill="none"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeDasharray={RING_CIRCUMFERENCE}
-                  strokeDashoffset={RING_CIRCUMFERENCE * (1 - ringProgress)}
-                />
-              </svg>
-              {(level === "near" || level === "over") && (
-                <span className={styles.remaining}>
-                  {POST_MAX_LENGTH - count}
-                </span>
-              )}
-            </span>
+            <CharacterCounter count={count} className={styles.counter} />
           </div>
 
           <button

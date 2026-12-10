@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  blob,
   check,
   index,
   integer,
@@ -71,7 +72,9 @@ export const posts = sqliteTable(
     id: id(),
     authorId: userRef("author_id"),
     body: text("body").notNull(),
-    /** A site path (e.g. /mock/…) or a data:image/… URL. */
+    /** A site path: /images/posts/<id> for uploaded images (bytes in
+     *  post_images, served by src/app/images/posts/[id]/route.ts), or a
+     *  static file such as /mock/… for the demo content. */
     imageSrc: text("image_src"),
     imageAlt: text("image_alt"),
     imageWidth: integer("image_width"),
@@ -91,6 +94,17 @@ export const posts = sqliteTable(
     ),
   ],
 );
+
+/** Uploaded image bytes, one row per post. Kept out of posts so feed
+ *  queries never load them; alt text and dimensions stay on posts. */
+export const postImages = sqliteTable("post_images", {
+  postId: text("post_id")
+    .primaryKey()
+    .references(() => posts.id, { onDelete: "cascade" }),
+  /** One of ALLOWED_IMAGE_TYPES (src/lib/post-image.ts), never SVG. */
+  mime: text("mime").notNull(),
+  bytes: blob("bytes", { mode: "buffer" }).notNull(),
+});
 
 /* ---------- Reactions ----------
    One row per user and post. The primary key covers lookups by user;

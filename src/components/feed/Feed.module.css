@@ -3,8 +3,24 @@
   margin-inline: auto;
   border: 1px solid var(--border);
   border-radius: 1rem;
-  overflow: clip;
   background: var(--background);
+}
+
+/* Programmatic focus target (after a delete), not a control. */
+.feed:focus {
+  outline: none;
+}
+
+/* Round the first and last post's hover tint to the frame. Not clipped
+   with overflow, so a post's menu can extend past the frame. */
+.feed > :first-child {
+  border-top-left-radius: calc(1rem - 1px);
+  border-top-right-radius: calc(1rem - 1px);
+}
+
+.feed > :last-child {
+  border-bottom-left-radius: calc(1rem - 1px);
+  border-bottom-right-radius: calc(1rem - 1px);
 }
 
 /* Hairline dividers between posts (and skeletons), none above the first. */
@@ -16,6 +32,11 @@
 @media (max-width: 599px) {
   .feed {
     border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .feed > :first-child,
+  .feed > :last-child {
     border-radius: 0;
   }
 }

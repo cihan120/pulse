@@ -15,6 +15,13 @@
       "when": 1796891700955,
       "tag": "0001_session_expiry_index",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796894007878,
+      "tag": "0002_post_images",
+      "breakpoints": true
     }
   ]
 }

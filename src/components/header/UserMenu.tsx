@@ -1,14 +1,7 @@
 "use client";
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent,
-} from "react";
-import { flushSync, useFormStatus } from "react-dom";
+import { useId } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
   Bookmark,
@@ -20,8 +13,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
+import { useMenu } from "@/lib/use-menu";
 import type { UserSummary } from "@/lib/users";
 import { logOut } from "@/server/auth-actions";
+import menu from "@/components/ui/Menu.module.css";
 import styles from "./UserMenu.module.css";
 
 const links: { href: string; label: string; icon: LucideIcon }[] = [
@@ -37,7 +32,7 @@ function LogOutButton() {
   return (
     <button
       type="submit"
-      className={styles.item}
+      className={`${menu.item} ${styles.logOut}`}
       data-menu-item
       aria-disabled={pending || undefined}
       // A second submit while the first is in flight would do nothing new.
@@ -45,12 +40,12 @@ function LogOutButton() {
     >
       {pending ? (
         <Loader2
-          className={`${styles.itemIcon} ${styles.spinner}`}
+          className={`${menu.itemIcon} ${styles.spinner}`}
           size={18}
           aria-hidden="true"
         />
       ) : (
-        <LogOut className={styles.itemIcon} size={18} aria-hidden="true" />
+        <LogOut className={menu.itemIcon} size={18} aria-hidden="true" />
       )}
       {pending ? "Logging out…" : "Log out"}
     </button>
@@ -59,84 +54,17 @@ function LogOutButton() {
 
 export default function UserMenu({ user }: { user: UserSummary }) {
   const panelId = useId();
-  const [open, setOpen] = useState(false);
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  // Close on pointerdown anywhere outside the menu.
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!wrapperRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
-
-  function getItems() {
-    return Array.from(
-      panelRef.current?.querySelectorAll<HTMLElement>("[data-menu-item]") ?? [],
-    );
-  }
-
-  function close({ restoreFocus = false } = {}) {
-    setOpen(false);
-    if (restoreFocus) triggerRef.current?.focus();
-  }
-
-  function onTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      // Commit the open state first so the panel is visible (focusable).
-      flushSync(() => setOpen(true));
-      getItems()[0]?.focus();
-    } else if (event.key === "Escape" && open) {
-      event.preventDefault();
-      close();
-    }
-  }
-
-  function onPanelKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const items = getItems();
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    let next: HTMLElement | undefined;
-
-    switch (event.key) {
-      case "ArrowDown":
-        next = items[(index + 1) % items.length];
-        break;
-      case "ArrowUp":
-        next = items[(index - 1 + items.length) % items.length];
-        break;
-      case "Home":
-        next = items[0];
-        break;
-      case "End":
-        next = items[items.length - 1];
-        break;
-      case "Escape":
-        event.preventDefault();
-        close({ restoreFocus: true });
-        return;
-      default:
-        return;
-    }
-    event.preventDefault();
-    next?.focus();
-  }
-
-  // Close when focus moves to another element outside the menu. A null
-  // relatedTarget (e.g. clicking non-focusable panel text, or Safari not
-  // focusing clicked links) is left to the outside-pointerdown handler.
-  function onBlur(event: FocusEvent<HTMLDivElement>) {
-    const target = event.relatedTarget as Node | null;
-    if (open && target && !wrapperRef.current?.contains(target)) {
-      setOpen(false);
-    }
-  }
+  const {
+    open,
+    setOpen,
+    wrapperRef,
+    triggerRef,
+    panelRef,
+    close,
+    onTriggerKeyDown,
+    onPanelKeyDown,
+    onBlur,
+  } = useMenu();
 
   return (
     <div className={styles.wrapper} ref={wrapperRef} onBlur={onBlur}>
@@ -157,7 +85,7 @@ export default function UserMenu({ user }: { user: UserSummary }) {
       <div
         ref={panelRef}
         id={panelId}
-        className={`${styles.panel} ${open ? styles.open : ""}`}
+        className={`${menu.panel} ${styles.panel} ${open ? menu.open : ""}`}
         onKeyDown={onPanelKeyDown}
       >
         <div className={styles.header}>
@@ -172,16 +100,16 @@ export default function UserMenu({ user }: { user: UserSummary }) {
 
         <hr className={styles.divider} />
 
-        <ul className={styles.list}>
+        <ul className={menu.list}>
           {links.map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link
                 href={href}
-                className={styles.item}
+                className={menu.item}
                 data-menu-item
                 onClick={() => close()}
               >
-                <Icon className={styles.itemIcon} size={18} aria-hidden="true" />
+                <Icon className={menu.itemIcon} size={18} aria-hidden="true" />
                 {label}
               </Link>
             </li>
@@ -190,7 +118,7 @@ export default function UserMenu({ user }: { user: UserSummary }) {
 
         <hr className={styles.divider} />
 
-        <ul className={styles.list}>
+        <ul className={menu.list}>
           <li>
             {/* A form, so logging out also works before hydration. */}
             <form action={logOut}>

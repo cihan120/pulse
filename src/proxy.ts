@@ -47,6 +47,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip static files: build assets, the app icon and public images.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|mock/).*)"],
+  // Skip static files and images: build assets, the app icon, public images
+  // and uploaded post images (publicly cacheable, so never with Set-Cookie).
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|mock/|images/posts/).*)",
+  ],
 };

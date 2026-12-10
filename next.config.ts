@@ -9,6 +9,17 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "2mb",
     },
   },
+  images: {
+    // Only post images go through the optimizer: uploads served by
+    // src/app/images/posts/[id]/route.ts, and the demo images in public/mock.
+    // Optimized copies live as long as the source's max-age (5 minutes for
+    // uploads), so images of deleted posts drop out of the cache quickly.
+    minimumCacheTTL: 300,
+    localPatterns: [
+      { pathname: "/images/posts/**", search: "" },
+      { pathname: "/mock/**", search: "" },
+    ],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

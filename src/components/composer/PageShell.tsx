@@ -42,8 +42,8 @@ export default function PageShell({ user }: { user: UserSummary }) {
         titleId={titleId}
         restoreDraft={hydrated}
         onDismiss={() => router.push("/")}
-        onPosted={(post) => {
-          highlightPost(post.id);
+        onPosted={(postId) => {
+          highlightPost(postId);
           // Replace, so Back doesn't return to an empty composer.
           router.replace("/");
         }}

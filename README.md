@@ -1,6 +1,6 @@
 # Pulse
 
-Pulse is a social posting app: share short posts and follow what other people are sharing. It's at an early stage. The home feed, post cards, header, theme switching, user menu and post creation are built. The feed is loaded from a SQLite database (libSQL, via Drizzle ORM), with like, comment and repost counts computed from real rows. Posts you create are saved to the database through a Server Action and appear at the top of the feed right away. Accounts, sign-up and log-in are built in (see [Authentication](#authentication)): anyone can read the feed, and posting needs an account.
+Pulse is a social posting app: share short posts and follow what other people are sharing. It's at an early stage. The home feed, post cards, header, theme switching, user menu, post creation, post pages and comments are built. The feed is loaded from a SQLite database (libSQL, via Drizzle ORM), with like, comment and repost counts computed from real rows. Posts you create are saved to the database through a Server Action and appear at the top of the feed right away. Accounts, sign-up and log-in are built in (see [Authentication](#authentication)): anyone can read the feed, and posting needs an account. Signed-in users can like, repost and save posts, comment, and delete their own posts and comments (Server Actions, see [Posts, reactions and comments](#posts-reactions-and-comments)); signed-out visitors who try are sent to log in. Each post has its own page at `/post/<id>` with its comments.
 
 Creating a post opens a modal over the current page when you click a Create button, and a full page when `/create` is opened directly or refreshed (intercepting and parallel routes: `src/app/@modal/(.)create` and `src/app/create`).
 
@@ -37,9 +37,31 @@ How it works:
 - **Sessions** are rows in the `sessions` table. The browser gets a random 32-byte token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production); the database stores only its SHA-256 hash. Sessions last 30 days and are extended to a fresh 30 days when used with less than half of that left. An expired session is deleted when it's next used, and all expired rows are cleared whenever someone logs in.
 - **Access checks** run on the server, next to the data: `getCurrentUser()` in `src/server/current-user.ts` reads the session, Server Actions check it before writing, and `/create` redirects to `/login?next=/create` when signed out. The proxy (`src/proxy.ts`) only does cookie-level work: an early redirect for visitors without a session cookie, and renewing the cookie's lifetime.
 - **Redirects after log-in** follow the `next` parameter only when it's a local path (no `//`, backslashes or other origins).
-- **Rate limits** cover log-in attempts (10 per 5 minutes per IP, including the demo button, and 20 per 15 minutes per handle from any IP), sign-ups (5 per hour per IP) and posts (10 per minute per user). The counters live in memory, so each server instance counts on its own and restarts reset them; a deployment with several instances would use a shared store or the host's rate limiting instead. The IP comes from the last `X-Forwarded-For` entry, which is only trustworthy behind a proxy or host that sets it.
+- **Rate limits** cover log-in attempts (10 per 5 minutes per IP, including the demo button, and 20 per 15 minutes per handle from any IP), sign-ups (5 per hour per IP), posts and comments (10 per minute per user each), likes, reposts and saves (120 per minute per user, together) and deletions (30 per minute per user for posts, and the same for comments). The counters live in memory, so each server instance counts on its own and restarts reset them; a deployment with several instances would use a shared store or the host's rate limiting instead. The IP comes from the last `X-Forwarded-For` entry, which is only trustworthy behind a proxy or host that sets it.
 
 Auth needs no extra environment variables.
+
+## Posts, reactions and comments
+
+**Data model.** `posts` holds the text and, for a post with an image, its URL, alt text and size. Likes, reposts and saves (`bookmarks`) are one row per user and post, keyed by both, so liking twice is the same as liking once. Counts are computed from those rows (and from `comments`) when the feed is loaded, never stored. Deleting a post deletes its image, reactions and comments through foreign key cascades.
+
+**Server Actions** (all check the session; each returns `{ ok: true }` or `{ ok: false, error }` with a reason the UI can show):
+
+| Module                              | Actions                                             | Who may                              |
+| ----------------------------------- | --------------------------------------------------- | ------------------------------------ |
+| `src/server/interaction-actions.ts` | `setLiked`, `setReposted`, `setSaved` (idempotent) | Any signed-in user                   |
+| `src/server/post-actions.ts`        | `createPost`, `deletePost`                          | Deleting: the post's author           |
+| `src/server/comment-actions.ts`     | `addComment`, `deleteComment`                       | Deleting: the comment's or post's author |
+
+User ids never reach the browser: a post carries `isOwn` and a comment carries `canDelete`, worked out for the viewer on the server, so the UI knows when to offer Delete. The server checks again when the action runs.
+
+**Caching.** The home feed is cached per viewer (`"use cache"`) with two tags: `posts`, shared by every viewer, and `posts:viewer:<id>` for one viewer's copy. Creating or deleting a post expires `posts` immediately (`updateTag`). A like, repost or comment expires only the acting viewer's copy immediately, so they see their own change (also after a reload), and marks everyone else's as stale (`revalidateTag("posts", "max")`): other viewers get the updated count on their next visit, without a burst of feed queries after every like. Saves change nothing other viewers can see, so they only expire the viewer's copy. The post page (`getPostPageData` in `src/server/post-page.ts`) is read fresh on each request.
+
+**In the UI.** Like, repost and save update at once (`useOptimistic`): the card shows the new state and count while the action runs, then takes the server's values from the page the action re-renders, or falls back to the old ones and announces the problem if it fails. Each post's ⋯ menu has Copy link, and Delete post (after a confirmation) on your own posts; deleting a post on its own page returns to the feed. On the post page, comments are listed oldest first with the form below them (Ctrl/Cmd+Enter sends); a new comment appears at the end, and you can delete your own comments and any comment on your posts.
+
+**Images.** Uploaded images are stored as bytes in the `post_images` table (one row per post), separate from `posts`, so feed queries never load them. The browser sends the image as a validated `data:` URL; the server decodes it and serves it from `GET /images/posts/<post id>` (`src/app/images/posts/[id]/route.ts`) with its own `Content-Type`, `X-Content-Type-Options: nosniff`, a sandboxing `Content-Security-Policy`, and a short `Cache-Control: public, max-age=300, must-revalidate`. A post's `image.src` is that URL, or a static file under `/mock/` for the demo content, and `next/image` optimizes both (`images.localPatterns` in `next.config.ts` allows only these two paths). The short lifetime (also the optimizer's `minimumCacheTTL`) means a deleted post's image stops being served within about five minutes.
+
+**Upgrading an existing database.** Migration `0002_post_images` adds the `post_images` table. Posts created before it keep their image inline as a `data:` URL in `posts.image_src`; they still display, but are sent with every feed. To move to the new layout, reset the demo content with `npm run db:seed` after `npm run db:migrate` (or just run `npm run db:setup`).
 
 ## Scripts
 
@@ -71,18 +93,24 @@ src/
     @modal/            Modal slot: (.)create shows the composer over the current page;
                        [...catchAll] closes it on navigation to any other page
     create/            Full-page composer at /create (signed in only)
+    post/[id]/         Post page: the post and its comments, loading skeleton, not-found page
+    images/posts/[id]/ Route handler serving uploaded post images
     login/, signup/    Log-in and sign-up pages
+    not-found.tsx      Page for unknown URLs
   components/
     header/            Site header: Header, HeaderAccount, Logo, ThemeToggle, UserMenu
     auth/              Log-in and sign-up pages: AuthCard, LoginForm, SignupForm,
                        DemoLoginForm, AuthField, AuthFormSkeleton
-    feed/              Home feed: Feed, FeedSkeleton, PostCard, PostSkeleton, EmptyFeed
+    feed/              Home feed: Feed, FeedSkeleton, PostCard (also the expanded post on
+                       its page), PostMenu (Copy link, Delete post), PostSkeleton, EmptyFeed
+    post/              Post page: CommentsSection, CommentItem, CommentForm, PostPageSkeleton
     composer/          Create post: Composer, ModalShell, PageShell, ComposerSkeleton
-    ui/                Shared building blocks: Avatar, CreateButton, RelativeTime,
-                       InlineScript, LiveAnnouncer
+    ui/                Shared building blocks: Avatar, CreateButton, RelativeTime, FullTime,
+                       InlineScript, LiveAnnouncer, ConfirmDialog, CharacterCounter,
+                       NotFoundState, and Menu.module.css (dropdown menu styles)
   db/
-    schema.ts          Tables: users, sessions, posts, likes, reposts, bookmarks,
-                       comments, follows
+    schema.ts          Tables: users, sessions, posts, post_images, likes, reposts,
+                       bookmarks, comments, follows
     config.ts          Connection settings (DATABASE_URL, local file fallback)
     client.ts          Creates a Drizzle client
     migrations/        SQL migrations generated by drizzle-kit
@@ -94,11 +122,18 @@ src/
     current-user.ts    The signed-in user (getCurrentUser, requireCurrentUser)
     auth-actions.ts    Server Actions: signUp, logIn, logInAsDemo, logOut
     rate-limit.ts      In-memory, per-instance rate limiting
-    posts.ts           Feed and post queries (getFeedPosts, getPost, insertPost)
-    post-actions.ts    Server Actions: createPost
+    posts.ts           Feed and post queries, post images, feed cache tags
+    post-actions.ts    Server Actions: createPost, deletePost
+    interaction-actions.ts  Server Actions: setLiked, setReposted, setSaved
+    comments.ts        Comment queries (getComments, insertComment, deleteCommentAs)
+    comment-actions.ts Server Actions: addComment, deleteComment
+    post-page.ts       Data for /post/[id] (getPostPageData), 404 for unknown posts
+    ids.ts             Id shape check for ids that come from the client
   lib/
     posts.ts           Post type
+    comments.ts        Comment type
     post-validation.ts Rules for new posts, shared by server and client
+    comment-validation.ts  Rules for new comments, shared by server and client
     new-post-highlight.ts  One-time highlight of a just-published post in the feed
     users.ts           UserSummary: what client components know about the user
     auth-validation.ts Sign-up and log-in rules, shared by server and client
@@ -112,6 +147,7 @@ src/
     focus-composer.ts  Lets the Create button focus the composer on /create
     use-hydrated.ts    Hook: true once the page has hydrated
     use-reset-on-hide.ts  Hook: remount a subtree after the router hides it
+    use-menu.ts        Hook: dropdown menu keyboard and dismiss behaviour (UserMenu, PostMenu)
     theme.ts           Theme storage key and the pre-paint theme script
     time.ts            Shared time constants
 public/

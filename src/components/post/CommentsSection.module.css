@@ -1,0 +1,167 @@
+.section {
+  padding: 1rem var(--post-padding-x) 0;
+  scroll-margin-top: 1rem;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--foreground);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* Programmatic focus target (after a delete), not a control. */
+.heading:focus {
+  outline: none;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.4375rem;
+  border-radius: 999px;
+  background: var(--avatar-bg);
+  color: var(--avatar-fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin-top: 0.25rem;
+  list-style: none;
+}
+
+/* Hairline between comments, like posts in the feed. */
+.list > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.list + * {
+  border-top: 1px solid var(--border);
+  margin-inline: calc(-1 * var(--post-padding-x));
+  padding-inline: var(--post-padding-x);
+}
+
+.empty {
+  padding: 1.5rem 0 1.75rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.empty + * {
+  border-top: 1px solid var(--border);
+  margin-inline: calc(-1 * var(--post-padding-x));
+  padding-inline: var(--post-padding-x);
+}
+
+/* ---------- Signed out ---------- */
+
+.prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-block: 1rem 1.25rem;
+}
+
+.promptText {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.promptActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* The header's gradient pill. */
+.primary {
+  composes: button from "../ui/CreateButton.module.css";
+}
+
+/* The composer's ghost pill. */
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    border-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .secondary:hover {
+    background-color: var(--surface-muted);
+    border-color: var(--border-strong);
+  }
+}
+
+.secondary:active {
+  transition-duration: var(--duration-press);
+  background-color: var(--surface-pressed);
+  transform: scale(0.97);
+}
+
+.secondary:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+@media (max-width: 479px) {
+  .promptActions {
+    width: 100%;
+  }
+
+  .primary,
+  .secondary {
+    flex: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .primary,
+  .secondary {
+    height: 2.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .secondary:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .secondary {
+    transition:
+      background-color var(--duration) ease,
+      border-color var(--duration) ease;
+  }
+
+  .secondary:active {
+    transform: none;
+  }
+}

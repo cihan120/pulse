@@ -1,0 +1,174 @@
+/* Avatar beside a bordered field (the composer's image-description input,
+   grown into a textarea), then the counter and the Comment button. */
+.form {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: 0.625rem;
+  align-items: start;
+  padding-block: 0.75rem 1rem;
+}
+
+.field {
+  min-width: 0;
+}
+
+/* Same type as comment bodies. */
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 4.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border-field);
+  border-radius: 0.75rem;
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font: 400 0.9375rem/1.5 var(--font-sans), system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  caret-color: var(--brand-purple);
+  resize: none;
+  field-sizing: content;
+  outline: none;
+  transition:
+    border-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out);
+}
+
+.textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.textarea:hover {
+  border-color: var(--border-strong);
+}
+
+.textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.textarea:focus {
+  border-color: var(--brand-purple);
+  box-shadow: 0 0 0 3px var(--focus-glow);
+}
+
+@supports not (field-sizing: content) {
+  .textarea {
+    overflow: hidden;
+  }
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  color: var(--danger);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.error svg {
+  flex-shrink: 0;
+  margin-top: 0.1em;
+}
+
+/* E.g. "Log in" in the signed-out message. Underlined: it sits in red text. */
+.alertLink {
+  border-radius: 4px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+}
+
+.alertLink:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: 2px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.625rem;
+}
+
+/* Comment: the shared gradient pill, like the composer's Post button. */
+.submit {
+  composes: button from "../ui/CreateButton.module.css";
+  min-width: 6.5rem;
+  padding: 0 1.25rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.form .submit {
+  transition:
+    transform var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    opacity var(--duration-fast) ease;
+}
+
+/* Nothing to send yet: stays focusable (aria-disabled), no lift or glow. */
+.form .submit[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.form .submit[aria-disabled="true"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--create-ring);
+}
+
+.spinner {
+  flex-shrink: 0;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .submit {
+    height: 2.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .textarea:focus {
+    outline: 2px solid Highlight;
+  }
+
+  .form .submit[aria-disabled="true"] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .alertLink:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form .submit {
+    transition:
+      box-shadow var(--duration) ease,
+      opacity var(--duration-fast) ease;
+  }
+
+  .form .submit:hover,
+  .form .submit:active {
+    transform: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

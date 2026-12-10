@@ -1,10 +1,11 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag, updateTag } from "next/cache";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import {
   bookmarks,
   comments,
   likes,
+  postImages,
   posts,
   reposts,
   users,
@@ -13,9 +14,39 @@ import type { Post } from "@/lib/posts";
 import type { NewPostImage } from "@/lib/post-validation";
 import { db } from "@/server/db";
 
-/** Cache tag for everything derived from posts and their reactions.
- *  Mutations call updateTag(POSTS_TAG). */
+/** Cache tag for everything derived from posts and their reactions, for
+ *  every viewer. Creating or deleting a post expires it right away
+ *  (updateTag); a reaction or comment only marks it stale
+ *  (revalidateTag(POSTS_TAG, "max")), since other viewers can see a count
+ *  a moment late. */
 export const POSTS_TAG = "posts";
+
+/** Cache tag for one viewer's copy of the feed. Expired right away
+ *  (updateTag) when that viewer reacts or comments, so they always see
+ *  their own change, including after a reload. */
+export function viewerPostsTag(viewerId: string) {
+  return `posts:viewer:${viewerId}`;
+}
+
+/**
+ * Cache invalidation after a viewer's own activity (a reaction or a
+ * comment), for Server Actions. Their own feed entry expires now, which also
+ * re-renders the current route in the action's response; everyone else's is
+ * marked stale and refreshes in the background on their next visit.
+ * `countsChanged` is false for bookmarks, which only the viewer sees.
+ */
+export function expireAfterActivity(
+  viewerId: string,
+  { countsChanged }: { countsChanged: boolean },
+) {
+  updateTag(viewerPostsTag(viewerId));
+  if (countsChanged) revalidateTag(POSTS_TAG, "max");
+}
+
+/** URL of an uploaded image, served by src/app/images/posts/[id]/route.ts. */
+export function postImagePath(postId: string) {
+  return `/images/posts/${postId}`;
+}
 
 const FEED_LIMIT = 50;
 
@@ -49,6 +80,9 @@ function selectPosts(viewerId: string | null, where?: SQL) {
       liked: viewerHas(likes, viewerId),
       reposted: viewerHas(reposts, viewerId),
       saved: viewerHas(bookmarks, viewerId),
+      isOwn: viewerId
+        ? sql<boolean>`${posts.authorId} = ${viewerId}`.mapWith(Boolean)
+        : sql<boolean>`0`.mapWith(Boolean),
     })
     .from(posts)
     .innerJoin(users, eq(users.id, posts.authorId))
@@ -80,6 +114,7 @@ function toPost(row: PostRow): Post {
     liked: row.liked,
     reposted: row.reposted,
     saved: row.saved,
+    isOwn: row.isOwn,
   };
 }
 
@@ -92,6 +127,7 @@ function toPost(row: PostRow): Post {
 export async function getFeedPosts(viewerId: string | null): Promise<Post[]> {
   "use cache";
   cacheTag(POSTS_TAG);
+  if (viewerId) cacheTag(viewerPostsTag(viewerId));
   cacheLife({ stale: 30, revalidate: 60, expire: 60 * 60 });
 
   const rows = await selectPosts(viewerId).limit(FEED_LIMIT);
@@ -107,25 +143,82 @@ export async function getPost(
   return row ? toPost(row) : null;
 }
 
-/** Inserts a validated post (see validateNewPost) and returns it. */
+/** True if a post with this id exists. */
+export async function postExists(postId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1);
+  return row !== undefined;
+}
+
+/** Splits a validated data URL (see validateNewPost) into its type and bytes. */
+function decodeDataUrl(src: string) {
+  const comma = src.indexOf(",");
+  const mime = src.slice("data:".length, src.indexOf(";"));
+  return { mime, bytes: Buffer.from(src.slice(comma + 1), "base64") };
+}
+
+/**
+ * Inserts a validated post (see validateNewPost) and returns its id. An
+ * image's bytes go to post_images and the post links to them by URL; both
+ * rows are written in one transaction.
+ */
 export async function insertPost(
   authorId: string,
   input: { body: string; image: NewPostImage | null },
-): Promise<Post> {
-  const [{ id }] = await db
-    .insert(posts)
-    .values({
-      authorId,
-      body: input.body,
-      imageSrc: input.image?.src,
-      imageAlt: input.image?.alt,
-      imageWidth: input.image?.width,
-      imageHeight: input.image?.height,
-    })
-    .returning({ id: posts.id });
+): Promise<string> {
+  const id = crypto.randomUUID();
+  const { image } = input;
+  const insertRow = db.insert(posts).values({
+    id,
+    authorId,
+    body: input.body,
+    imageSrc: image ? postImagePath(id) : undefined,
+    imageAlt: image?.alt,
+    imageWidth: image?.width,
+    imageHeight: image?.height,
+  });
 
-  const post = await getPost(id, authorId);
-  if (!post) throw new Error(`Post ${id} missing right after insert`);
-  return post;
+  if (image) {
+    await db.batch([
+      insertRow,
+      db.insert(postImages).values({ postId: id, ...decodeDataUrl(image.src) }),
+    ]);
+  } else {
+    await insertRow;
+  }
+  return id;
 }
 
+/**
+ * Deletes a post if `authorId` wrote it; its image, reactions and comments
+ * go with it (foreign key cascade). Returns why not otherwise.
+ */
+export async function deletePostAsAuthor(
+  postId: string,
+  authorId: string,
+): Promise<"deleted" | "notFound" | "forbidden"> {
+  const [row] = await db
+    .select({ authorId: posts.authorId })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1);
+  if (!row) return "notFound";
+  if (row.authorId !== authorId) return "forbidden";
+  await db.delete(posts).where(eq(posts.id, postId));
+  return "deleted";
+}
+
+/** An uploaded image's type and bytes, or null if the post has none. */
+export async function getPostImage(
+  postId: string,
+): Promise<{ mime: string; bytes: Buffer } | null> {
+  const [row] = await db
+    .select({ mime: postImages.mime, bytes: postImages.bytes })
+    .from(postImages)
+    .where(eq(postImages.postId, postId))
+    .limit(1);
+  return row ?? null;
+}

@@ -1,0 +1,104 @@
+/* Sits at the end of the post meta row. */
+.wrapper {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;
+  margin: -0.25rem -0.5rem -0.25rem auto;
+}
+
+/* More (⋯): 2rem visible circle inside a 2.5rem hit area. */
+.more {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--duration) var(--ease-out);
+}
+
+.more::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 999px;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+.more svg {
+  position: relative;
+  transition: transform var(--duration) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover {
+    color: var(--foreground);
+  }
+
+  .more:hover::before {
+    background-color: var(--surface-muted);
+  }
+}
+
+.more:active::before,
+.more:active svg {
+  transition-duration: var(--duration-press);
+  transform: scale(0.94);
+}
+
+.more:active::before {
+  background-color: var(--surface-pressed);
+}
+
+.more:focus-visible {
+  outline: none;
+}
+
+.more:focus-visible::before {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+.more[aria-expanded="true"] {
+  color: var(--foreground);
+}
+
+.more[aria-expanded="true"]::before {
+  background-color: var(--surface-muted);
+}
+
+/* Below the visible circle, right edges aligned. */
+.panel {
+  top: calc(100% - 0.125rem);
+  right: 0.25rem;
+  min-width: 12rem;
+}
+
+@media (forced-colors: active) {
+  .more:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more::before,
+  .more svg {
+    transition:
+      color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease;
+  }
+
+  .more:active::before,
+  .more:active svg {
+    transform: none;
+  }
+}
