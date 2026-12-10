@@ -90,6 +90,89 @@
   flex-shrink: 0;
 }
 
+/* ---------- Account slot ----------
+   The account menu trigger (UserMenu) is 4rem + its 1px borders wide, and
+   a 2.5rem circle under 600px. The signed-out link and the loading
+   placeholder use the same footprint, so the Create button never moves. */
+
+/* Signed out: an outlined pill like the theme toggle and menu trigger;
+   icon-only under 600px, like the compact Create button. */
+.logIn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  width: calc(4rem + 2px);
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    border-color var(--duration) var(--ease-out),
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+/* Label only on wider screens; the icon stands in for it below 600px. */
+.logInIcon {
+  display: none;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .logIn:hover {
+    background-color: var(--surface-muted);
+    border-color: var(--border-strong);
+  }
+}
+
+.logIn:active {
+  transition-duration: var(--duration-press);
+  background-color: var(--surface-pressed);
+  transform: scale(0.97);
+}
+
+.logIn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+@media (forced-colors: active) {
+  .logIn:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* While the session is read: the menu trigger's outline with an empty
+   avatar circle. */
+.accountPlaceholder {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: calc(4rem + 2px);
+  height: 2.5rem;
+  padding-left: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.placeholderAvatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--skeleton);
+}
+
 /* Extra breathing room so the primary action reads as its own group. */
 .create {
   margin-left: 0.5rem;
@@ -109,5 +192,22 @@
 
   .create {
     margin-left: 0;
+  }
+
+  .logIn,
+  .accountPlaceholder {
+    width: 2.5rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .logInIcon {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logIn:active {
+    transform: none;
   }
 }

@@ -596,6 +596,20 @@
   padding: 0 var(--post-padding-x) 0.75rem;
 }
 
+/* E.g. "Log in" in the signed-out message. Underlined: it sits in red text. */
+.alertLink {
+  border-radius: 4px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+}
+
+.alertLink:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: 2px;
+}
+
 /* ---------- Small screens: sheet / edge to edge ---------- */
 @media (max-width: 599px) {
   .composer,
@@ -685,6 +699,10 @@
   .composer .submit[aria-disabled="true"] {
     color: GrayText;
     border-color: GrayText;
+  }
+
+  .alertLink:focus-visible {
+    outline-color: Highlight;
   }
 }
 

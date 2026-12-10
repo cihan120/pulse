@@ -1,0 +1,210 @@
+/* Shared by LoginForm, SignupForm and DemoLoginForm. */
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+/* ---------- Demo account ---------- */
+
+.demo {
+  margin-top: 1.75rem;
+}
+
+/* Secondary to the gradient submit, but tinted so it stands out from a
+   plain ghost button: it's the quickest way in. */
+.demoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent-text) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-text) 8%, transparent);
+  color: var(--accent-text);
+  font: 600 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration) var(--ease-out),
+    border-color var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .demoButton:hover:not([aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--accent-text) 14%, transparent);
+    border-color: color-mix(in srgb, var(--accent-text) 60%, transparent);
+  }
+}
+
+.demoButton:active:not([aria-disabled="true"]) {
+  transition-duration: var(--duration-press);
+  background: color-mix(in srgb, var(--accent-text) 18%, transparent);
+  transform: scale(0.98);
+}
+
+.demoButton:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+.demoNote {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- "or" divider ---------- */
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---------- Form-level error ---------- */
+
+/* Permanently mounted role="alert"; only the message takes space. */
+.alert:empty {
+  display: none;
+}
+
+.demo .alert {
+  margin-top: 0.75rem;
+}
+
+.alertMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.alertMessage svg {
+  flex-shrink: 0;
+  margin-top: 0.1em;
+}
+
+/* ---------- Submit ---------- */
+
+/* The shared gradient pill (hover, active, focus ring, forced colors and
+   reduced motion come with it), full width. */
+.submit {
+  composes: button from "../ui/CreateButton.module.css";
+  width: 100%;
+  height: 2.75rem;
+  margin-top: 0.5rem;
+  padding: 0 1.25rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Busy (this form or the other one): no lift or glow. Stays focusable. */
+.submit[aria-disabled="true"],
+.demoButton[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+  transform: none;
+  box-shadow: none;
+}
+
+.submit[aria-disabled="true"]:focus-visible,
+.demoButton[aria-disabled="true"]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--brand-purple);
+}
+
+.spinner {
+  flex-shrink: 0;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin-top: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Same as the links in post text (PostCard .link). */
+.footerLink {
+  border-radius: 4px;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline 1px
+    color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.footerLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.footerLink:focus-visible {
+  outline: 2px solid var(--brand-purple);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .demoButton:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .footerLink:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demoButton {
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease;
+  }
+
+  .demoButton:active:not([aria-disabled="true"]) {
+    transform: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

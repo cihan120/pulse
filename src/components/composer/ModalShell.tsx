@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Composer, { type ComposerHandle } from "@/components/composer/Composer";
+import type { UserSummary } from "@/lib/users";
 import { highlightPost } from "@/lib/new-post-highlight";
 import type { Post } from "@/lib/posts";
 import { useResetOnHide } from "@/lib/use-reset-on-hide";
@@ -38,7 +39,7 @@ function highlightAfterBack(id: string) {
 
 /** The composer in a native modal <dialog>, opened over the current page by
  *  an intercepted client-side navigation to /create. */
-export default function ModalShell() {
+export default function ModalShell({ user }: { user: UserSummary }) {
   const router = useRouter();
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -148,6 +149,7 @@ export default function ModalShell() {
       onClick={onClick}
     >
       <Composer
+        author={user}
         key={composerKey}
         ref={composerRef}
         variant="modal"

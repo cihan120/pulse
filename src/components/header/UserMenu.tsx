@@ -8,18 +8,20 @@ import {
   type FocusEvent,
   type KeyboardEvent,
 } from "react";
-import { flushSync } from "react-dom";
+import { flushSync, useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
   Bookmark,
   ChevronDown,
+  Loader2,
   LogOut,
   Settings,
   User,
   type LucideIcon,
 } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
-import { currentUser } from "@/lib/current-user";
+import type { UserSummary } from "@/lib/users";
+import { logOut } from "@/server/auth-actions";
 import styles from "./UserMenu.module.css";
 
 const links: { href: string; label: string; icon: LucideIcon }[] = [
@@ -28,7 +30,34 @@ const links: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export default function UserMenu() {
+/** Submit button of the log-out form; shows progress until the signed-out
+ *  page has loaded. */
+function LogOutButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      className={styles.item}
+      data-menu-item
+      aria-disabled={pending || undefined}
+      // A second submit while the first is in flight would do nothing new.
+      onClick={(event) => pending && event.preventDefault()}
+    >
+      {pending ? (
+        <Loader2
+          className={`${styles.itemIcon} ${styles.spinner}`}
+          size={18}
+          aria-hidden="true"
+        />
+      ) : (
+        <LogOut className={styles.itemIcon} size={18} aria-hidden="true" />
+      )}
+      {pending ? "Logging out…" : "Log out"}
+    </button>
+  );
+}
+
+export default function UserMenu({ user }: { user: UserSummary }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -121,7 +150,7 @@ export default function UserMenu() {
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onTriggerKeyDown}
       >
-        <Avatar name={currentUser.name} />
+        <Avatar name={user.name} handle={user.handle} />
         <ChevronDown className={styles.chevron} size={16} aria-hidden="true" />
       </button>
 
@@ -132,12 +161,12 @@ export default function UserMenu() {
         onKeyDown={onPanelKeyDown}
       >
         <div className={styles.header}>
-          <Avatar name={currentUser.name} size="md" />
+          <Avatar name={user.name} handle={user.handle} size="md" />
           <div className={styles.identity}>
-            <p className={styles.name} title={currentUser.name}>
-              {currentUser.name}
+            <p className={styles.name} title={user.name}>
+              {user.name}
             </p>
-            <p className={styles.handle}>@{currentUser.handle}</p>
+            <p className={styles.handle}>@{user.handle}</p>
           </div>
         </div>
 
@@ -163,16 +192,10 @@ export default function UserMenu() {
 
         <ul className={styles.list}>
           <li>
-            <button
-              type="button"
-              className={styles.item}
-              data-menu-item
-              // Placeholder: no auth yet, so logging out just closes the menu.
-              onClick={() => close({ restoreFocus: true })}
-            >
-              <LogOut className={styles.itemIcon} size={18} aria-hidden="true" />
-              Log out
-            </button>
+            {/* A form, so logging out also works before hydration. */}
+            <form action={logOut}>
+              <LogOutButton />
+            </form>
           </li>
         </ul>
       </div>

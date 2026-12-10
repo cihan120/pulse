@@ -228,3 +228,25 @@
     transform: none;
   }
 }
+
+/* ---------- Log out in progress ---------- */
+
+.item[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

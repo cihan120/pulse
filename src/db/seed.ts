@@ -15,8 +15,15 @@ import {
   sessions,
   users,
 } from "@/db/schema";
-import { seedFollows, seedPosts, seedUsers, type SeedPost } from "@/db/seed-data";
+import {
+  SEED_PASSWORD,
+  seedFollows,
+  seedPosts,
+  seedUsers,
+  type SeedPost,
+} from "@/db/seed-data";
 import { MINUTE } from "@/lib/time";
+import { hashPassword } from "@/server/auth/password";
 
 loadEnvConfig(process.cwd());
 
@@ -41,11 +48,18 @@ async function seed() {
     return id;
   }
 
+  // Same password for everyone, but each hash has its own salt. Hashed in
+  // parallel: scrypt runs on the libuv thread pool.
+  const passwordHashes = await Promise.all(
+    seedUsers.map(() => hashPassword(SEED_PASSWORD)),
+  );
+
   const userRows = seedUsers.map((user, index) => ({
     id: userId(user.handle),
     name: user.name,
     handle: user.handle,
     bio: user.bio,
+    passwordHash: passwordHashes[index],
     // Accounts "joined" a day apart, oldest first.
     createdAt: new Date(now - (60 - index) * 24 * 60 * MINUTE),
   }));

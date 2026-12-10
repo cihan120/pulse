@@ -1,3 +1,4 @@
+import { DEMO_HANDLE } from "@/lib/demo-account";
 import { DAY, HOUR, MINUTE } from "@/lib/time";
 
 /* ---------- Seed data ----------
@@ -27,13 +28,14 @@ export type SeedPost = {
   comments?: SeedComment[];
 };
 
-/** The signed-in user until auth exists (see `@/server/current-user`). */
-export const CURRENT_USER_HANDLE = "pulseuser";
+/** Every seeded account's password, so the demo accounts can be tried out
+ *  (documented in the README). Demo content only, never a real account. */
+export const SEED_PASSWORD = "password123";
 
 export const seedUsers: SeedUser[] = [
   {
     name: "Pulse User",
-    handle: CURRENT_USER_HANDLE,
+    handle: DEMO_HANDLE,
     bio: "Just trying things out.",
   },
   { name: "Ada Lovelace", handle: "ada", bio: "Notes on engines, poetical science and coffee." },

@@ -11,6 +11,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   type Ref,
   type SyntheticEvent,
 } from "react";
@@ -19,7 +20,6 @@ import Link from "next/link";
 import { AlertCircle, ArrowLeft, ImagePlus, Loader2, X } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import { announce } from "@/lib/announce";
-import { currentUser } from "@/lib/current-user";
 import { clearDraft, readDraft, saveDraft } from "@/lib/draft";
 import {
   checkImageFile,
@@ -34,6 +34,8 @@ import {
   type NewPostError,
 } from "@/lib/post-validation";
 import type { Post } from "@/lib/posts";
+import { loginPath } from "@/lib/safe-redirect";
+import type { UserSummary } from "@/lib/users";
 import { useHydrated } from "@/lib/use-hydrated";
 import { createPost } from "@/server/post-actions";
 import styles from "./Composer.module.css";
@@ -60,9 +62,19 @@ const IMAGE_ERRORS: Record<ImageProblem, string> = {
  *  "generic" for anything unexpected (network, server error). */
 type SubmitProblem = NewPostError | "generic";
 
-const SUBMIT_ERRORS: Record<SubmitProblem, string> = {
+const SUBMIT_ERRORS: Record<SubmitProblem, ReactNode> = {
   generic: "Couldn't publish your post. Try again.",
-  signedOut: "You're signed out. Sign in and try again.",
+  // The text is kept as a session draft, so it's back on /create after.
+  signedOut: (
+    <>
+      You&apos;re signed out.{" "}
+      <Link href={loginPath("/create")} className={styles.alertLink}>
+        Log in
+      </Link>{" "}
+      and try again.
+    </>
+  ),
+  rateLimited: "You're posting too fast. Wait a minute and try again.",
   emptyBody: "Add some text to post.",
   bodyTooLong: `Your post is over the ${POST_MAX_LENGTH} character limit. Shorten it and try again.`,
   imageInvalid: "We couldn't use this image. Remove it and try a different one.",
@@ -125,6 +137,8 @@ export type ComposerHandle = {
 
 type ComposerProps = {
   variant: "modal" | "page";
+  /** The signed-in user, shown as the post's author. */
+  author: UserSummary;
   /** Id for the title heading, so the shell can label itself with it. */
   titleId: string;
   /** Close the composer. Called once closing is confirmed (or the draft is clean). */
@@ -145,6 +159,7 @@ type AttachedImage = {
 
 export default function Composer({
   variant,
+  author,
   titleId,
   onDismiss,
   onPosted,
@@ -479,11 +494,11 @@ export default function Composer({
       )}
 
       <div className={styles.body}>
-        <Avatar name={currentUser.name} handle={currentUser.handle} size="post" />
+        <Avatar name={author.name} handle={author.handle} size="post" />
         <div className={styles.content}>
           <p className={styles.meta}>
-            <span className={styles.name}>{currentUser.name}</span>
-            <span className={styles.handle}>@{currentUser.handle}</span>
+            <span className={styles.name}>{author.name}</span>
+            <span className={styles.handle}>@{author.handle}</span>
           </p>
 
           <label htmlFor={textId} className="visuallyHidden">
@@ -711,7 +726,8 @@ export default function Composer({
         {submitError && (
           <p className={styles.alertMessage}>
             <AlertCircle size={16} aria-hidden="true" />
-            {SUBMIT_ERRORS[submitError]}
+            {/* One flex item, so a message with a link wraps as text. */}
+            <span>{SUBMIT_ERRORS[submitError]}</span>
           </p>
         )}
       </div>

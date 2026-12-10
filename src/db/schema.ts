@@ -41,11 +41,14 @@ export const users = sqliteTable("users", {
   /** Without the leading "@". Stored lowercase, so uniqueness is case-insensitive. */
   handle: text("handle").notNull().unique(),
   bio: text("bio").notNull().default(""),
-  /** Null until the account has a password (auth comes later). */
+  /** scrypt hash (see src/server/auth/password.ts). Null means the account
+   *  can't log in with a password. */
   passwordHash: text("password_hash"),
   createdAt: createdAt(),
 });
 
+/** One row per signed-in browser. The id is the SHA-256 of the cookie
+ *  token, so a leaked database can't be used to hijack sessions. */
 export const sessions = sqliteTable(
   "sessions",
   {
@@ -53,7 +56,11 @@ export const sessions = sqliteTable(
     userId: userRef("user_id"),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [index("sessions_user_id_idx").on(table.userId)],
+  (table) => [
+    index("sessions_user_id_idx").on(table.userId),
+    // Deleting expired sessions.
+    index("sessions_expires_at_idx").on(table.expiresAt),
+  ],
 );
 
 /* ---------- Posts ---------- */

@@ -21,6 +21,7 @@ export type NewPost = { body: string; image?: NewPostImage | null };
 
 export type NewPostError =
   | "signedOut"
+  | "rateLimited"
   | "emptyBody"
   | "bodyTooLong"
   | "imageInvalid"

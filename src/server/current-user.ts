@@ -1,27 +1,28 @@
 import "server-only";
 import { cache } from "react";
-import { eq } from "drizzle-orm";
-import { users } from "@/db/schema";
-import { CURRENT_USER_HANDLE } from "@/db/seed-data";
-import { db } from "@/server/db";
+import { redirect } from "next/navigation";
+import { loginPath } from "@/lib/safe-redirect";
+import { getSession, type SessionUser } from "@/server/auth/session";
 
-export type CurrentUser = { id: string; name: string; handle: string };
+export type CurrentUser = SessionUser;
 
 /**
- * The signed-in user, or null when signed out. Until auth exists this is
- * always the seeded @pulseuser; this is the one place to swap for a
- * session lookup. Deduplicated per request.
+ * The signed-in user, or null when signed out. Reads the session cookie,
+ * so call it inside a <Suspense> boundary or a Server Action (never inside
+ * "use cache"; pass `user.id` into cached functions instead). Deduplicated
+ * per render.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const [user] = await db
-    .select({ id: users.id, name: users.name, handle: users.handle })
-    .from(users)
-    .where(eq(users.handle, CURRENT_USER_HANDLE))
-    .limit(1);
-  if (!user) {
-    throw new Error(
-      `User @${CURRENT_USER_HANDLE} not found. Run \`npm run db:setup\` to create and seed the database.`,
-    );
-  }
-  return user;
+  const session = await getSession();
+  return session?.user ?? null;
 });
+
+/**
+ * The signed-in user, or a redirect to /login that returns to `returnTo`
+ * afterwards. For pages that only make sense signed in.
+ */
+export async function requireCurrentUser(returnTo: string): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect(loginPath(returnTo));
+  return user;
+}

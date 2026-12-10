@@ -1,8 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import Logo from "@/components/header/Logo";
 import ThemeToggle from "@/components/header/ThemeToggle";
-import UserMenu from "@/components/header/UserMenu";
+import HeaderAccount, {
+  AccountPlaceholder,
+} from "@/components/header/HeaderAccount";
 import CreateButton from "@/components/ui/CreateButton";
 import styles from "./Header.module.css";
 
@@ -29,7 +32,10 @@ export default function Header() {
         </form>
         <div className={styles.actions}>
           <ThemeToggle />
-          <UserMenu />
+          {/* Session-dependent: streams in; the rest of the header is static. */}
+          <Suspense fallback={<AccountPlaceholder />}>
+            <HeaderAccount />
+          </Suspense>
           <CreateButton compact className={styles.create} />
         </div>
       </nav>
